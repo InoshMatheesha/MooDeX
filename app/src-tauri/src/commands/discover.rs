@@ -1,4 +1,4 @@
-// discover.rs - RAWG browsing, cancel-on-keystroke search, and exe-to-cover matching (spec 9).
+// discover.rs - RAWG browsing, cancel-on-keystroke search, and exe-to-cover matching.
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -60,7 +60,7 @@ pub async fn discover_feed(state: State<'_, AppState>, feed: Feed, page: u32) ->
     decorate(&state, p).await
 }
 
-// A new search aborts the one in flight (drop-cancellation, spec 9.3).
+// A new search aborts the one in flight (drop-cancellation).
 #[tracing::instrument(level = "debug", skip_all)]
 #[tauri::command]
 pub async fn discover_search(state: State<'_, AppState>, query: String, page: u32) -> ApiResult<DiscoverPage> {

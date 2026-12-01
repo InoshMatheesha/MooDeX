@@ -1,4 +1,4 @@
-/* styles.css - MooDeX app styles; palette carried over from MooDeX Web (spec 12.1). */
+/* styles.css - MooDeX app styles; palette carried over from MooDeX Web. */
 
 /* --- Tokens --- */
 /* Themes set the same tokens. They match on any element, so the theme picker can draw
@@ -240,7 +240,7 @@ img { display: block; max-width: 100%; }
 /* Thin scrollbars, as in v1 */
 * { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-/* Visible focus ring everywhere (spec 12.4) */
+/* Visible focus ring everywhere */
 :focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; border-radius: 6px; }
 
 /* The hidden attribute always wins over component display rules */
@@ -453,7 +453,7 @@ dialog.modal[open] { animation: pop 0.16s var(--ease); }
 .rating button.on { color: var(--star); }
 .list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .list > * + * { border-top: 1px solid var(--line); }
-/* Long lists skip rendering off-screen rows (spec 12.3) */
+/* Long lists skip rendering off-screen rows */
 .list > * { content-visibility: auto; contain-intrinsic-size: auto 52px; }
 .li { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; }
 .li .t { width: 96px; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
@@ -494,7 +494,7 @@ dialog.modal[open] { animation: pop 0.16s var(--ease); }
 
 @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } .goat-hero { grid-template-columns: 1fr; } }
 
-/* Reduced motion (spec 12.4) */
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

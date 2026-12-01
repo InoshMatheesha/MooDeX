@@ -11,7 +11,7 @@ members = [
 ]
 
 [workspace.package]
-version = "2.0.10"
+version = "2.0.11"
 edition = "2021"
 rust-version = "1.83"
 authors = ["Inosh Matheesha"]
@@ -46,7 +46,7 @@ webp = { version = "0.3", default-features = false, features = ["img"] }
 proptest = "1"
 wiremock = "0.6"
 
-# Workspace lint policy (spec 4.2)
+# Workspace lint policy
 [workspace.lints.clippy]
 unwrap_used        = "deny"
 expect_used        = "deny"
@@ -59,7 +59,7 @@ await_holding_lock = "deny"
 [workspace.lints.rust]
 unsafe_code = "deny"
 
-# Release profile (spec 13.2)
+# Release profile
 [profile.release]
 opt-level     = 3
 lto           = "fat"

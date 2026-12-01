@@ -1,4 +1,4 @@
-// main.ts - Shell: sidebar, routing, and the live "Playing now" timer (spec 12.3).
+// main.ts - Shell: sidebar, routing, and the live "Playing now" timer.
 import "./styles.css";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";

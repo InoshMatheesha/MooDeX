@@ -1,4 +1,4 @@
-// settings.ts - Appearance, preferences, folders, RAWG source, data tools, updates and About (spec 11, Appendix A).
+// settings.ts - Appearance, preferences, folders, RAWG source, data tools, updates and About.
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { api, type Settings, type SettingsView, type UpdateInfo, type UpdateProgress } from "../api";
@@ -157,7 +157,7 @@ export function settingsView(): { el: HTMLElement; dispose: () => void } {
       h("p", { class: "note", style: "padding-bottom:8px" }, "If a launched game exits faster than the stub threshold and has a separate detection executable, MooDeX keeps the session open and watches for the real game (Steam, Epic, Ubisoft)."),
     );
 
-    // RAWG source: proxy (default), personal key in Credential Manager, or none (spec 9.1).
+    // RAWG source: proxy (default), personal key in Credential Manager, or none.
     const source = h("select", { class: "select", "aria-label": "RAWG source" });
     for (const [val, label] of [["proxy", "MooDeX proxy (no key needed)"], ["user", "My own RAWG API key"], ["none", "Off - local library only"]] as const) {
       source.append(h("option", { value: val, selected: s.rawg_key_source === val }, label));

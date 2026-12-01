@@ -1,4 +1,4 @@
-// ui.ts - Toasts (non-blocking, dismissible) and native <dialog> modals (spec 12.4).
+// ui.ts - Toasts (non-blocking, dismissible) and native <dialog> modals.
 import { h, icon, I } from "./dom";
 import type { ApiError } from "./api";
 

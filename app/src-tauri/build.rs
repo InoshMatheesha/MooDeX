@@ -1,4 +1,4 @@
-// build.rs - Version resource + manifest via tauri-build; build hash for Diagnostics (spec 11, 13.3).
+// build.rs - Version resource + manifest via tauri-build; build hash for Diagnostics.
 
 fn main() {
     let hash = std::process::Command::new("git")
@@ -13,7 +13,7 @@ fn main() {
     println!("cargo:rustc-env=MOODEX_BUILD_HASH={hash}");
     println!("cargo:rerun-if-changed=moodex.manifest");
 
-    // asInvoker, PerMonitorV2, long paths, UTF-8 code page (spec 13.3).
+    // asInvoker, PerMonitorV2, long paths, UTF-8 code page.
     let windows = tauri_build::WindowsAttributes::new().app_manifest(include_str!("moodex.manifest"));
     let attrs = tauri_build::Attributes::new().windows_attributes(windows);
     if let Err(e) = tauri_build::try_build(attrs) {

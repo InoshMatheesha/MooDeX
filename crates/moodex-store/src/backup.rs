@@ -1,4 +1,4 @@
-// backup.rs - Consistent snapshots and the daily rolling backup (spec 7.4, 15).
+// backup.rs - Consistent snapshots and the daily rolling backup.
 
 use crate::StoreError;
 use camino::{Utf8Path, Utf8PathBuf};

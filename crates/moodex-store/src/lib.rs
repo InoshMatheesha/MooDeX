@@ -1,5 +1,5 @@
-//! moodex-store - SQLite persistence; only the library actor holds a writable Store (spec 7.2).
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+//! moodex-store - SQLite persistence; only the library actor holds a writable Store.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 mod atomic;
 mod backup;
@@ -36,7 +36,7 @@ pub struct Store {
 }
 
 impl Store {
-    // Open the writable database; called once, by the actor (spec 7.2).
+    // Open the writable database; called once, by the actor.
     pub fn open_rw(path: &Utf8Path) -> Result<Self, StoreError> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -58,7 +58,7 @@ impl Store {
     }
 
     fn configure(&mut self) -> Result<(), StoreError> {
-        // WAL + NORMAL sync: crash-safe without fsync on every statement (spec 6.1).
+        // WAL + NORMAL sync: crash-safe without fsync on every statement.
         self.conn.pragma_update(None, "journal_mode", "WAL")?;
         self.conn.pragma_update(None, "synchronous", "NORMAL")?;
         self.conn.pragma_update(None, "foreign_keys", "ON")?;

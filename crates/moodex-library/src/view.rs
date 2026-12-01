@@ -1,4 +1,4 @@
-// view.rs - What the frontend renders; every number here came from the actor (spec 12.2).
+// view.rs - What the frontend renders; every number here came from the actor.
 
 use moodex_core::playtime::format_playtime;
 use moodex_core::{DashboardStats, Game, GameId, Install, PlayStats, Status};

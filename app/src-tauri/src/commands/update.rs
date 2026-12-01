@@ -1,4 +1,4 @@
-// update.rs - In-app updates from GitHub Releases; every package is minisign-verified before install (spec 13.7).
+// update.rs - In-app updates from GitHub Releases; every package is minisign-verified before install.
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;

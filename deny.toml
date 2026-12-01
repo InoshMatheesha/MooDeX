@@ -1,4 +1,4 @@
-# deny.toml - cargo-deny: licenses, advisories, bans, sources (spec 13.4).
+# deny.toml - cargo-deny: licenses, advisories, bans, sources.
 
 [graph]
 targets = [{ triple = "x86_64-pc-windows-msvc" }, { triple = "x86_64-pc-windows-gnu" }]

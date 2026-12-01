@@ -1,4 +1,4 @@
-// state.rs - Services constructed once at startup and injected into commands (spec 2 row 13).
+// state.rs - Services constructed once at startup and injected into commands.
 
 use crate::keys;
 use crate::paths::AppDirs;

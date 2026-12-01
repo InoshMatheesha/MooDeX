@@ -1,4 +1,4 @@
--- 001_init.sql - Initial schema (spec 6.1).
+-- 001_init.sql - Initial schema.
 
 CREATE TABLE schema_version (version INTEGER NOT NULL);
 

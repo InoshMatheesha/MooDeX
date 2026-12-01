@@ -1,4 +1,4 @@
-// diagnostics.rs - Version, build hash, folders and recent problems (spec 11).
+// diagnostics.rs - Version, build hash, folders and recent problems.
 
 use crate::error::{ApiError, ApiResult};
 use crate::logging::recent_problems;

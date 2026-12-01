@@ -1,4 +1,4 @@
-// data.rs - v1 import (plan -> review -> apply) and JSON export/import (spec 15).
+// data.rs - v1 import (plan -> review -> apply) and JSON export/import.
 
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;

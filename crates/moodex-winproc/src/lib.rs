@@ -1,7 +1,7 @@
-//! moodex-winproc - Windows process tracking: job objects, WMI events, launching (spec 8).
-// The only crate allowed `unsafe`; every block carries a SAFETY comment (spec 8.6).
+//! moodex-winproc - Windows process tracking: job objects, WMI events, launching.
+// The only crate allowed `unsafe`; every block carries a SAFETY comment.
 #![allow(unsafe_code)]
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 mod canon;
 mod cmdline;

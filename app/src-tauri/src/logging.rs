@@ -1,4 +1,4 @@
-// logging.rs - Rolling file log, panic hook, and recent warnings for Diagnostics (spec 11).
+// logging.rs - Rolling file log, panic hook, and recent warnings for Diagnostics.
 
 use anyhow::{Context, Result};
 use camino::{Utf8Path, Utf8PathBuf};

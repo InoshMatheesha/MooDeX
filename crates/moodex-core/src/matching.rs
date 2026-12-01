@@ -47,7 +47,7 @@ fn numbers(key: &str) -> Vec<&str> {
     key.split(' ').filter(|t| t.chars().all(|c| c.is_ascii_digit())).collect()
 }
 
-// Pairs that look like the same game. Suggestions only (spec 1.3).
+// Pairs that look like the same game. Suggestions only.
 pub fn find_duplicate_candidates(games: &[Game]) -> Vec<DuplicateCandidate> {
     let mut out = Vec::new();
     let keys: Vec<(String, &Game)> = games.iter().map(|g| (match_key(&g.title), g)).collect();

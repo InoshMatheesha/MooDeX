@@ -1,4 +1,4 @@
-// settings.rs - Typed settings with the defaults from spec Appendix A; validated on write.
+// settings.rs - Typed settings with their defaults; validated on write.
 
 use crate::LibraryError;
 use serde::{Deserialize, Serialize};

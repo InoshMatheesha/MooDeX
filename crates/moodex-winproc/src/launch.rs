@@ -1,4 +1,4 @@
-// launch.rs - Start a game and learn when its whole process tree exits (spec 8.4, 8.5).
+// launch.rs - Start a game and learn when its whole process tree exits.
 
 use crate::cmdline::{build_command_line, join_args};
 use crate::handle::OwnedHandle;

@@ -1,4 +1,4 @@
-// job.rs - Unnamed job object + IO completion port; exit of the whole tree is an OS event (spec 8.4 layer A).
+// job.rs - Unnamed job object + IO completion port; exit of the whole tree is an OS event.
 
 use crate::handle::OwnedHandle;
 use std::sync::Arc;
@@ -32,7 +32,7 @@ impl JobObject {
         let port = OwnedHandle::new(port).ok_or_else(windows::core::Error::from_thread)?;
         let info = JOBOBJECT_ASSOCIATE_COMPLETION_PORT { CompletionKey: job.raw().0, CompletionPort: port.raw() };
         // SAFETY: `info` is a valid, correctly sized struct that outlives the call; both handles are live.
-        // Breakaway is NOT enabled, so children cannot leave the job (spec 8.4).
+        // Breakaway is NOT enabled, so children cannot leave the job.
         unsafe {
             SetInformationJobObject(
                 job.raw(),

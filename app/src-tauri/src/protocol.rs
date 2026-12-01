@@ -1,4 +1,4 @@
-// protocol.rs - moodex-img://<hash>/<variant>: covers streamed from the cache, no base64 over IPC (spec 10).
+// protocol.rs - moodex-img://<hash>/<variant>: covers streamed from the cache, no base64 over IPC.
 
 use moodex_images::{ImageCache, Variant};
 use tauri::http::{header, Request, Response, StatusCode};

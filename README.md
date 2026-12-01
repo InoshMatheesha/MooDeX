@@ -120,7 +120,7 @@ gantt
 - The Microsoft Edge WebView2 Runtime. It ships with Windows 11 and is on most Windows 10 PCs; if it's missing, the installer downloads it.
 
 > [!NOTE]
-> **About the "Windows protected your PC" warning:** the installer is not yet signed with a paid code-signing certificate, so SmartScreen doesn't recognise it. Choose **More info**, then **Run anyway**. Every release publishes its SHA-256 checksums.
+> **About the "Windows protected your PC" warning:** releases are Authenticode-signed and timestamped, but with the project's own certificate rather than one from a public certificate authority, so SmartScreen doesn't recognise the publisher yet. Choose **More info**, then **Run anyway**. Every release publishes its SHA-256 checksums (`SHA256SUMS.txt`); see [CODE_SIGNING.md](CODE_SIGNING.md) for how to verify a download.
 
 ## Updates
 
@@ -241,8 +241,8 @@ flowchart LR
 <br>
 
 1. Bump `version` in `app/src-tauri/tauri.conf.json`, `Cargo.toml` and `app/package.json`, and add a `## <version>` section to `CHANGELOG.md`.
-2. Run `scripts\build.ps1`. It signs the update packages with `%USERPROFILE%\.tauri\moodex.key` and writes `target\release\bundle\latest.json`.
-3. Create the release `v<version>`. Attach the `-setup.exe`, the `.msi`, both `.sig` files and `latest.json`.
+2. Set `MOODEX_SIGN_PASSWORD` and run `scripts\build.ps1`. It Authenticode-signs and timestamps `MooDeX.exe` and both installers with `%USERPROFILE%\.moodex-signing\MooDeX.pfx`, signs the update packages with `%USERPROFILE%\.tauri\moodex.key`, and writes `target\release\bundle\latest.json`.
+3. Create the release `v<version>`. Attach the `-setup.exe`, the `.msi`, both `.sig` files, `latest.json` and `SHA256SUMS.txt`.
 
 The website and installed apps both pick up the new version from the release automatically.
 

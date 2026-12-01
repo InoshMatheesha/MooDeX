@@ -1,4 +1,4 @@
-// atomic.rs - Crash-safe file writes: temp file in the same folder, fsync, then rename (spec 1.4).
+// atomic.rs - Crash-safe file writes: temp file in the same folder, fsync, then rename.
 
 use crate::StoreError;
 use camino::Utf8Path;

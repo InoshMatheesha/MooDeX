@@ -1,5 +1,5 @@
-//! moodex-core - domain types and pure logic; performs no I/O (spec 4.1).
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+//! moodex-core - domain types and pure logic; performs no I/O.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 pub mod error;
 pub mod matching;

@@ -1,4 +1,4 @@
-// tracker.rs - Turns launches and WMI events into PlayEvents; sole owner of "what is running" (spec 8.4-8.5).
+// tracker.rs - Turns launches and WMI events into PlayEvents; sole owner of "what is running".
 
 use crate::{now_ms, LibraryEvent, LibraryHandle, PlayEvent};
 use moodex_core::{GameId, SessionSource};
@@ -229,7 +229,7 @@ impl PlayTracker {
                     return;
                 }
                 if elapsed < threshold && t.has_detect {
-                    // Launcher stub (Steam/Epic): promote tracking to WMI (spec 8.5 step 6).
+                    // Launcher stub (Steam/Epic): promote tracking to WMI.
                     t.promoted_until = Some(Instant::now() + PROMOTION_GRACE);
                     tracing::info!(%game_id, ?elapsed, "launcher stub exited; tracking promoted to WMI");
                     return;

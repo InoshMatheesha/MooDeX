@@ -1,4 +1,4 @@
-// session.rs - Session arithmetic; playtime is a SUM of immutable rows (spec 8.2).
+// session.rs - Session arithmetic; playtime is a SUM of immutable rows.
 
 use crate::model::{OpenSession, SessionClose};
 use time::{Duration, OffsetDateTime};

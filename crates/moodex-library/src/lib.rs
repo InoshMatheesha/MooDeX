@@ -1,5 +1,5 @@
-//! moodex-library - the actor that solely owns library state (spec 7), plus play tracking glue.
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+//! moodex-library - the actor that solely owns library state, plus play tracking glue.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 mod actor;
 mod cache_bridge;

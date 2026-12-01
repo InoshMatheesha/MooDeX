@@ -54,7 +54,7 @@ fn round_trips_a_game() {
     assert_eq!(back, g);
 }
 
-// Two games with the same title stay two games (spec 2 row 5).
+// Two games with the same title stay two games.
 #[test]
 fn same_title_never_merges() {
     let mut s = Store::open_in_memory().unwrap();

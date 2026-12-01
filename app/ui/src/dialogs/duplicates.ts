@@ -1,4 +1,4 @@
-// duplicates.ts - Merge suggestions; nothing is merged without the user choosing (spec 1.3).
+// duplicates.ts - Merge suggestions; nothing is merged without the user choosing.
 import { api, imgUrl, type DuplicateCandidate, type GameView } from "../api";
 import { h, icon, I } from "../dom";
 import { games } from "../store";
@@ -32,7 +32,7 @@ export async function openDuplicates(): Promise<void> {
   async function load(): Promise<void> {
     try {
       const skip = dismissed();
-      // Show at most 30 pairs at a time; resolving some reveals the rest (spec 1.10).
+      // Show at most 30 pairs at a time; resolving some reveals the rest.
       const all = (await api.duplicates()).filter((c) => !skip.has(pairKey(c))).slice(0, 30);
       await games.ensure(all.flatMap((c) => [c.a, c.b]));
       if (all.length === 0) {

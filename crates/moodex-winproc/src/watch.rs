@@ -1,4 +1,4 @@
-// watch.rs - WMI intrinsic process events for games we did not start (spec 8.4 layers B/C).
+// watch.rs - WMI intrinsic process events for games we did not start.
 
 use crate::canon::{canonicalize, process_image_path};
 use crate::scan::registered_processes;
@@ -57,7 +57,7 @@ struct InstanceEvent {
     target_instance: Win32Process,
 }
 
-// The matching rule (spec 1.6): canonical full-path equality only.
+// The matching rule: canonical full-path equality only.
 pub fn match_process(ev: &ProcEvent, reg: &DetectRegistry) -> Option<GameId> {
     let raw = match &ev.exe_path {
         Some(p) if !p.trim().is_empty() => p.clone(),
@@ -94,7 +94,7 @@ pub fn watch_processes(registry: SharedRegistry) -> Result<mpsc::Receiver<ProcEv
     Ok(rx)
 }
 
-// One long-lived COM apartment on a dedicated thread (spec 8.6).
+// One long-lived COM apartment on a dedicated thread.
 fn watch_loop(reg: SharedRegistry, tx: mpsc::Sender<ProcEvent>, ready: std::sync::mpsc::Sender<Result<(), String>>) {
     let mut ready = Some(ready);
     let mut seen: HashMap<u32, String> = HashMap::new();

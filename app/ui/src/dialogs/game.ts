@@ -215,7 +215,7 @@ export async function openGame(id: GameId): Promise<void> {
     }
   }
 
-  // URI / shortcut / args editor for launcher-mediated games (spec 8.3).
+  // URI / shortcut / args editor for launcher-mediated games.
   async function editLaunch(g: GameView | null): Promise<void> {
     const cur = g?.install ?? null;
     const sub = modal("Launch settings", { size: "narrow" });

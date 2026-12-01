@@ -1,4 +1,4 @@
-// library.ts - My Library and My PC Games: one view, two filters (spec 6.1: "PC Games" is a filter).
+// library.ts - My Library and My PC Games: one view, two filters ("PC Games" is a filter).
 import { api, type GameFilter, type GameId, type SortOrder, type Status } from "../api";
 import { gameCard, type PlayFn } from "../cards";
 import { debounce, h, icon, I, STATUS_LABEL } from "../dom";

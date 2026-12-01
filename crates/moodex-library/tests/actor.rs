@@ -1,5 +1,5 @@
 // actor.rs - Actor round-trips against a real store: events, sessions, recovery, merge, import.
-#![allow(clippy::unwrap_used, clippy::expect_used)] // test code (spec 4.2)
+#![allow(clippy::unwrap_used, clippy::expect_used)] // test code
 
 use camino::Utf8PathBuf;
 use moodex_core::paths::DetectRegistry;
@@ -150,7 +150,7 @@ async fn sleep_gap_splits_session() {
     assert_eq!(v.play_count, 2);
 }
 
-// Kill the process mid-session: next start closes the orphan at its last heartbeat (spec 7.4).
+// Kill the process mid-session: next start closes the orphan at its last heartbeat.
 #[tokio::test]
 async fn crash_recovery_closes_orphans_at_heartbeat() {
     let e = env();

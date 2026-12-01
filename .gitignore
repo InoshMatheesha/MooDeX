@@ -1,4 +1,4 @@
-# Build output and tooling state (spec 13.1)
+# Build output and tooling state
 target/
 dist/
 node_modules/
@@ -18,7 +18,7 @@ temp Icon Logo/
 release/
 *.debug
 
-# Local secrets - never commit (spec 1.5)
+# Local secrets - never commit
 api.txt
 *.key
 *.pem

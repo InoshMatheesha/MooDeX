@@ -1,4 +1,4 @@
-// canon.rs - Canonical absolute paths: long names, symlinks and junctions resolved (spec 8.4).
+// canon.rs - Canonical absolute paths: long names, symlinks and junctions resolved.
 
 use crate::handle::OwnedHandle;
 use camino::{Utf8Path, Utf8PathBuf};

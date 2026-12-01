@@ -1,4 +1,4 @@
-// keys.rs - Optional personal RAWG key in Windows Credential Manager; never in SQLite or config (spec 9.1).
+// keys.rs - Optional personal RAWG key in Windows Credential Manager; never in SQLite or config.
 
 use moodex_library::Settings;
 use moodex_rawg::KeySource;

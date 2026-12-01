@@ -1,4 +1,4 @@
-// events.rs - Push actor events to the webview; the frontend patches only what changed (spec 7.1).
+// events.rs - Push actor events to the webview; the frontend patches only what changed.
 
 use moodex_library::{LibraryEvent, LibraryHandle, ScannerHandle};
 use moodex_rawg::RawgClient;

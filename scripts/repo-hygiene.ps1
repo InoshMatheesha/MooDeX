@@ -1,4 +1,4 @@
-# repo-hygiene.ps1 - Fail if build output, installers, secrets or large blobs are tracked (spec 13.1).
+# repo-hygiene.ps1 - Fail if build output, installers, secrets or large blobs are tracked.
 $ErrorActionPreference = "Stop"
 $bad = @()
 $patterns = '(^|/)(target|dist|node_modules|\.vs|\.vercel)/|\.(exe|msi|pdb|dll|zip|7z)$|(^|/)\.env'
@@ -7,7 +7,8 @@ foreach ($f in $files) {
     if ($f -match $patterns) { $bad += "artifact: $f" }
     if (Test-Path -LiteralPath $f) {
         $size = (Get-Item -LiteralPath $f).Length
-        if ($size -gt 2MB) { $bad += "too large ($([math]::Round($size / 1MB, 1)) MB): $f" }
+        # The website's promo video is the one deliberate large file.
+        if ($size -gt 2MB -and $f -ne "site/video/moodex-30s.mp4") { $bad += "too large ($([math]::Round($size / 1MB, 1)) MB): $f" }
     }
 }
 # Known-compromised v1 key must never reappear.

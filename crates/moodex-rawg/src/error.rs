@@ -1,4 +1,4 @@
-// error.rs - Each variant maps to a distinct UI message (spec 9.2).
+// error.rs - Each variant maps to a distinct UI message.
 
 use serde::Serialize;
 use std::time::Duration;

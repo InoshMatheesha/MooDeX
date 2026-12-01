@@ -1,4 +1,4 @@
-# release.yml - verify -> build -> Authenticode sign + timestamp -> bundle -> minisign -> SBOM -> verify -> publish (spec 13).
+# release.yml - verify -> build -> Authenticode sign + timestamp -> bundle -> minisign -> SBOM -> verify -> publish.
 name: release
 
 on:
@@ -14,10 +14,10 @@ jobs:
     environment: release
     env:
       CARGO_TERM_COLOR: always
-      # Updater signing (minisign); never committed (spec 13.7).
+      # Updater signing (minisign); never committed.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      # Azure Trusted Signing (or an OV certificate); never committed (spec 13.5).
+      # Azure Trusted Signing (or an OV certificate); never committed.
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}

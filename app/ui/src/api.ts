@@ -1,4 +1,4 @@
-// api.ts - Typed IPC surface; the frontend owns no state, it asks the actor (spec 12.2).
+// api.ts - Typed IPC surface; the frontend owns no state, it asks the actor.
 import { invoke } from "@tauri-apps/api/core";
 
 export type Status = "playing" | "completed" | "backlog" | "dropped";
@@ -323,7 +323,7 @@ export const api = {
   importLibrary: (path: string) => call<ImportReport>("import_library", { path }),
 };
 
-// Covers are served by the moodex-img protocol straight from the cache (spec 10).
+// Covers are served by the moodex-img protocol straight from the cache.
 export function imgUrl(key: string | null, variant: "thumb" | "hero"): string | null {
   return key ? `http://moodex-img.localhost/${key}/${variant}` : null;
 }

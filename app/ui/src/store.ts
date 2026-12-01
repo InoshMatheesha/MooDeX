@@ -1,4 +1,4 @@
-// store.ts - Render cache keyed by GameId, hydrated by commands, patched by events (spec 12.2).
+// store.ts - Render cache keyed by GameId, hydrated by commands, patched by events.
 import { listen } from "@tauri-apps/api/event";
 import { api, type GameId, type GameView, type LibraryEvent, type Settings } from "./api";
 

@@ -1,4 +1,4 @@
-// model.rs - Domain types shared by every crate (spec 6.2).
+// model.rs - Domain types shared by every crate.
 
 use crate::CoreError;
 use camino::Utf8PathBuf;
@@ -8,7 +8,7 @@ use std::str::FromStr;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
-// Stable game identity - UUIDv7, never a title (spec 1.3).
+// Stable game identity - UUIDv7, never a title.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct GameId(pub Uuid);
@@ -120,7 +120,7 @@ impl fmt::Display for ContentHash {
     }
 }
 
-// What we execute when the user presses Play (spec 8.3).
+// What we execute when the user presses Play.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind")]
 pub enum LaunchTarget {
@@ -168,7 +168,7 @@ impl LaunchTarget {
     }
 }
 
-// Launch/detect split - the fix for launcher-stub games (spec 8.3).
+// Launch/detect split - the fix for launcher-stub games.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Install {
     pub launch: LaunchTarget,
@@ -219,7 +219,7 @@ impl CoverRef {
     }
 }
 
-// One game - the unified record; "PC Games" is a filter (spec 6.1).
+// One game - the unified record; "PC Games" is a filter.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Game {
     pub id: GameId,
@@ -487,7 +487,7 @@ pub enum DuplicateReason {
     SimilarTitle { score: f64 },
 }
 
-// A merge suggestion - never applied automatically (spec 1.3).
+// A merge suggestion - never applied automatically.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DuplicateCandidate {
     pub a: GameId,

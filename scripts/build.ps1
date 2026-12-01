@@ -1,6 +1,6 @@
 # build.ps1 - Local release build: frontend + MooDeX.exe + NSIS/MSI installers (+ signed updater feed).
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [-NoBundle]
-param([switch]$NoBundle)
+param([switch]$NoBundle, [string]$CertPath)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
@@ -20,7 +20,7 @@ $exe = Join-Path $rel "MooDeX.exe"
 $conf = Get-Content (Join-Path $root "app\src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json
 $version = $conf.version
 
-# Updater packages are minisign-signed with the private key kept outside the repo (spec 13.7).
+# Updater packages are minisign-signed with the private key kept outside the repo.
 $keyFile = Join-Path $env:USERPROFILE ".tauri\moodex.key"
 $bundleArgs = @()
 if (Test-Path $keyFile) {
@@ -31,19 +31,46 @@ if (Test-Path $keyFile) {
     $bundleArgs = @("--config", '{"bundle":{"createUpdaterArtifacts":false}}')
 }
 
+# Authenticode: sign with the local certificate when present (kept outside the repo).
+# Override with -CertPath / $env:MOODEX_SIGN_PASSWORD; set MOODEX_SIGNTOOL if signtool.exe isn't found.
+if (-not $CertPath) { $CertPath = Join-Path $env:USERPROFILE ".moodex-signing\MooDeX.pfx" }
+$signArgs = $null
+if (Test-Path $CertPath) {
+    $signtool = $env:MOODEX_SIGNTOOL
+    if (-not $signtool) {
+        $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
+    }
+    if (-not $signtool -or -not (Test-Path $signtool)) { throw "signtool.exe not found - set MOODEX_SIGNTOOL to its full path." }
+    if (-not $env:MOODEX_SIGN_PASSWORD) { throw "Set MOODEX_SIGN_PASSWORD to the password of $CertPath." }
+    $signArgs = @("sign", "/f", $CertPath, "/p", $env:MOODEX_SIGN_PASSWORD, "/fd", "SHA256",
+        "/tr", "http://timestamp.digicert.com", "/td", "SHA256", "/d", "MooDeX")
+    # tauri bundle signs the installers and bundled DLLs; the main exe is signed below before bundling.
+    $signConf = @{ bundle = @{ windows = @{ signCommand = @{ cmd = $signtool; args = $signArgs + "%1" } } } }
+    $signConfPath = Join-Path $env:TEMP "moodex-sign.conf.json"
+    [IO.File]::WriteAllText($signConfPath, ($signConf | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+    $bundleArgs += @("--config", $signConfPath)
+} else {
+    Write-Warning "No signing certificate at $CertPath - building unsigned."
+}
+
 Push-Location (Join-Path $root "app")
 try {
     if (-not (Test-Path "node_modules")) { npm ci }
     npx tauri build --no-bundle
     if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
 
-    # GNU embeds DWARF in the exe; archive it as MooDeX.debug, never ship it (spec 13.2).
+    # GNU embeds DWARF in the exe; archive it as MooDeX.debug, never ship it.
     if ($gnu) {
         $full = Join-Path $rel "MooDeX.full.exe"
         Copy-Item $exe $full -Force
         & "$mingw\objcopy.exe" --only-keep-debug $full (Join-Path $rel "MooDeX.debug")
         & "$mingw\objcopy.exe" --strip-debug "--add-gnu-debuglink=$(Join-Path $rel 'MooDeX.debug')" $full $exe
         Remove-Item $full
+    }
+
+    if ($signArgs) {
+        & $signtool @signArgs $exe
+        if ($LASTEXITCODE -ne 0) { throw "signing MooDeX.exe failed" }
     }
 
     if (-not $NoBundle) {
@@ -76,5 +103,10 @@ if (Test-Path $sig) {
 if (Test-Path $exe) {
     $h = (Get-FileHash $exe -Algorithm SHA256).Hash
     Write-Host "Built $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 1)) MB)`nSHA-256 $h"
-    Write-Warning "Not Authenticode-signed: Windows SmartScreen may warn until a code-signing certificate is used (spec 13.5)."
+    $sig = Get-AuthenticodeSignature $exe
+    if ($sig.SignerCertificate) {
+        Write-Host "Signed by $($sig.SignerCertificate.Subject) (timestamped: $([bool]$sig.TimeStamperCertificate))"
+    } else {
+        Write-Warning "Not Authenticode-signed: Windows SmartScreen will warn until a code-signing certificate is used."
+    }
 }

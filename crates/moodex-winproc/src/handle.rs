@@ -1,4 +1,4 @@
-// handle.rs - RAII kernel handle; closed exactly once on drop (fixes spec 2 row 7).
+// handle.rs - RAII kernel handle; closed exactly once on drop.
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
 

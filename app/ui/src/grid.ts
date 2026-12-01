@@ -1,4 +1,4 @@
-// grid.ts - Virtualized, keyed card grid: only visible rows exist, cards are patched in place (spec 12.3).
+// grid.ts - Virtualized, keyed card grid: only visible rows exist, cards are patched in place.
 import { Virtualizer, elementScroll, observeElementOffset, observeElementRect } from "@tanstack/virtual-core";
 import { h } from "./dom";
 
@@ -174,7 +174,7 @@ export class VirtualGrid {
     }
   }
 
-  // Arrow keys move through the grid; Enter opens (spec 12.4).
+  // Arrow keys move through the grid; Enter opens.
   private onKey(e: KeyboardEvent): void {
     const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
     if (!card || card.parentElement !== this.space) return;

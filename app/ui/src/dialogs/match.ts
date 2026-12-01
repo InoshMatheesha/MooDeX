@@ -1,4 +1,4 @@
-// match.ts - Pick the right RAWG entry for a title or exe; ranked by moodex-core (spec 6.3).
+// match.ts - Pick the right RAWG entry for a title or exe; ranked by moodex-core.
 import { api, imgUrl, type DiscoverGame, type ExeMatch } from "../api";
 import { debounce, h } from "../dom";
 import { modal } from "../ui";

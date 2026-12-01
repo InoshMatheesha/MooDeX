@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.11
+
+### Changed
+- **Signed releases.** MooDeX.exe and both installers are now Authenticode-signed and timestamped. Windows shows the signature in the file's properties; SmartScreen may still warn until the project moves to a certificate from a public certificate authority. See CODE_SIGNING.md for how to verify a download.
+
 ## 2.0.10
 
 ### Added

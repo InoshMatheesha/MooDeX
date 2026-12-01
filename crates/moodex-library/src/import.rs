@@ -1,4 +1,4 @@
-// import.rs - One-time v1 import (plan, review, apply) and JSON export/import (spec 15).
+// import.rs - One-time v1 import (plan, review, apply) and JSON export/import.
 
 use crate::LibraryError;
 use camino::{Utf8Path, Utf8PathBuf};
@@ -18,7 +18,7 @@ struct V1File {
     games: Vec<V1Game>,
     #[serde(default)]
     local_games: Vec<V1Game>,
-    // `now_playing` is dead config in v1 and deliberately ignored (spec 2 row 20).
+    // `now_playing` is dead config in v1 and deliberately ignored.
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -86,7 +86,7 @@ pub struct ImportWarning {
     pub message: String,
 }
 
-// Read-only plan for user review; nothing is written (spec 15).
+// Read-only plan for user review; nothing is written.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImportPlan {
     pub source_path: Utf8PathBuf,
@@ -195,7 +195,7 @@ fn convert(
     })
 }
 
-// Read %LOCALAPPDATA%\MooDeX\games_data.json and build a plan. Never writes (spec 15).
+// Read %LOCALAPPDATA%\MooDeX\games_data.json and build a plan. Never writes.
 pub fn plan_import(v1_path: &Utf8Path) -> Result<ImportPlan, LibraryError> {
     let text = std::fs::read_to_string(v1_path).map_err(|e| LibraryError::Import(format!("{v1_path}: {e}")))?;
     let settings_path = v1_path.with_file_name("user_settings.json");
@@ -239,7 +239,7 @@ pub fn plan_from_str(
             games.push(ig);
         }
     }
-    // Propose collapsing v1's mirror pairs; the user confirms each (spec 15 step 2).
+    // Propose collapsing v1's mirror pairs; the user confirms each.
     let mut merges = Vec::new();
     let mut used: HashSet<usize> = HashSet::new();
     for local in games.iter().skip(lib_count) {
@@ -289,7 +289,7 @@ pub fn plan_from_str(
     Ok(ImportPlan { source_path: source.to_owned(), games, merges, warnings, goat_key })
 }
 
-// Copy the v1 file aside before writing anything (spec 15 step 5).
+// Copy the v1 file aside before writing anything.
 pub(crate) fn backup_v1_file(src: &Utf8Path) -> Result<(), LibraryError> {
     let dest = src.with_file_name("games_data.v1.backup.json");
     if dest.exists() {
@@ -384,7 +384,7 @@ pub(crate) fn build_v1(
             out.goat = Some(g.id);
         }
         if minutes > 0.0 {
-            // One synthetic, clearly-labelled session so nobody loses their hours (spec 15 step 3).
+            // One synthetic, clearly-labelled session so nobody loses their hours.
             let end = last.unwrap_or(g.added_at).min(now);
             let start = end - time::Duration::seconds_f64(minutes * 60.0);
             out.sessions.push((g.id, start, end, SessionSource::Manual));

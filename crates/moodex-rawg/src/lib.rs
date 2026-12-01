@@ -1,5 +1,5 @@
-//! moodex-rawg - RAWG client: key never in the binary, cached, bounded (spec 9).
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+//! moodex-rawg - RAWG client: key never in the binary, cached, bounded.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 mod client;
 mod error;

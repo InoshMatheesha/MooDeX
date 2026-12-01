@@ -1,4 +1,4 @@
-// client.rs - RAWG HTTP client with stale-while-revalidate cache and a semaphore of 4 (spec 9.3, 9.4).
+// client.rs - RAWG HTTP client with stale-while-revalidate cache and a semaphore of 4.
 
 use crate::error::RawgError;
 use crate::wire::{Page, RawgGameDetail, WireDetail, WirePage};
@@ -33,7 +33,7 @@ pub trait HttpCache: Send + Sync + 'static {
     fn put(&self, key: String, entry: CacheEntry) -> BoxFut<'_, ()>;
 }
 
-// Where requests go - the key never lives in the binary (spec 9.1).
+// Where requests go - the key never lives in the binary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeySource {
     Proxy { base_url: String },

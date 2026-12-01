@@ -9,7 +9,22 @@ This document outlines the code signing policy and practices for the MooDeX proj
 > **Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)**  
 > *(Note: Code signing via SignPath Foundation is currently planned and subject to approval).*
 
-Until approval and integration are complete, release binaries are distributed with verifiable SHA-256 checksums and self-contained signatures published alongside each release on GitHub.
+Until approval and integration are complete, `MooDeX.exe` and both installers are Authenticode-signed with the project's self-signed certificate and timestamped by DigiCert. Each release also publishes `SHA256SUMS.txt`.
+
+| Field | Value |
+|---|---|
+| Subject | `CN=Inosh Matheesha, O=MooDeX` |
+| SHA-1 thumbprint | `AA2C93B1ADE12ED42A4DD30D3183D93EF5FE4DC4` |
+| Valid until | 2 December 2031 |
+
+Because this certificate is not issued by a public certificate authority, Windows still shows SmartScreen's "unknown publisher" warning. To check a download, compare its hash against `SHA256SUMS.txt` and confirm the signature's thumbprint matches the one above:
+
+```powershell
+(Get-FileHash .\MooDeX_<version>_x64-setup.exe -Algorithm SHA256).Hash
+(Get-AuthenticodeSignature .\MooDeX_<version>_x64-setup.exe).SignerCertificate.Thumbprint
+```
+
+In-app updates are verified separately: every update package carries a minisign signature that is checked against a public key built into the app before it installs.
 
 ---
 

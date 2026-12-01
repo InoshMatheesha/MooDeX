@@ -1,4 +1,4 @@
-// discover.ts - Trending / Upcoming / Popular / Search, virtualized with infinite scroll (spec 9, 12.3).
+// discover.ts - Trending / Upcoming / Popular / Search, virtualized with infinite scroll.
 import { listen } from "@tauri-apps/api/event";
 import { api, type ApiError, type DiscoverGame, type DiscoverPage } from "../api";
 import { discoverCard } from "../cards";
@@ -130,7 +130,7 @@ export function discoverView(): { el: HTMLElement; dispose: () => void } {
     tabs.append(t);
   }
 
-  // Debounced at 300 ms; the backend cancels the in-flight search (spec 9.3).
+  // Debounced at 300 ms; the backend cancels the in-flight search.
   const search = h("input", { class: "input", type: "search", placeholder: "Search 800k+ games on RAWG", "aria-label": "Search RAWG" });
   search.addEventListener("input", debounce(() => {
     query = search.value.trim();

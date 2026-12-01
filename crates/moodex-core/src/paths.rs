@@ -1,4 +1,4 @@
-// paths.rs - Exact path identity for process detection (spec 1.6); no substring matching.
+// paths.rs - Exact path identity for process detection; no substring matching.
 
 use crate::model::GameId;
 use std::collections::HashMap;
@@ -101,7 +101,7 @@ mod tests {
         assert_eq!(path_key("\"C:\\a b\\c.exe\""), "c:\\a b\\c.exe");
     }
 
-    // Regression for v1 ProcessMonitor.cs:159 (spec 2 row 6).
+    // Regression for v1 ProcessMonitor.cs:159.
     #[test]
     fn v1_substring_false_positives_are_rejected() {
         let id = GameId::new();

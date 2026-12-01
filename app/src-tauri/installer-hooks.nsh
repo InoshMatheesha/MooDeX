@@ -1,4 +1,4 @@
-; installer-hooks.nsh - Moves an old per-user install to Program Files; uninstall keeps the library unless asked (spec 13.6).
+; installer-hooks.nsh - Moves an old per-user install to Program Files; uninstall keeps the library unless asked.
 
 ; Up to 2.0.8 MooDeX installed per user into %LOCALAPPDATA%\MooDeX. That folder also holds the
 ; library (v2\) and files of other apps, so only the three files our installer put there are

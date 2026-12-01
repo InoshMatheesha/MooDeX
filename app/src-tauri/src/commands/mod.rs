@@ -1,4 +1,4 @@
-// commands - The IPC surface; thin: validate, send to the actor, map errors (spec 5).
+// commands - The IPC surface; thin: validate, send to the actor, map errors.
 
 pub mod data;
 pub mod diagnostics;

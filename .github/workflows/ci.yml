@@ -1,4 +1,4 @@
-# ci.yml - fmt -> clippy -> test -> llvm-cov -> deny -> audit -> repo-hygiene -> build (spec Appendix A).
+# ci.yml - fmt -> clippy -> test -> llvm-cov -> deny -> audit -> repo-hygiene -> build.
 name: ci
 
 on:

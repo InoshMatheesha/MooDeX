@@ -1,4 +1,4 @@
-// [...path].ts - Vercel edge proxy: holds the RAWG key server-side so it never ships in the app (spec 9.1).
+// [...path].ts - Vercel edge proxy: holds the RAWG key server-side so it never ships in the app.
 export const config = { runtime: "edge" };
 
 // Only the endpoints MooDeX uses; everything else is 404.

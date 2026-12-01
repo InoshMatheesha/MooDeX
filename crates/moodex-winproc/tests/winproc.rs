@@ -1,5 +1,5 @@
 // winproc.rs - Windows integration: WMI sees a launched process start and exit.
-#![allow(clippy::unwrap_used, clippy::expect_used)] // test code (spec 4.2)
+#![allow(clippy::unwrap_used, clippy::expect_used)] // test code
 
 use camino::Utf8Path;
 use moodex_core::paths::DetectRegistry;

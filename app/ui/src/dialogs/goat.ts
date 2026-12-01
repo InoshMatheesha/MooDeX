@@ -17,7 +17,7 @@ export async function openGoatPicker(): Promise<void> {
   async function load(): Promise<void> {
     try {
       const ids = await api.listIds({ query: q.value.trim() || null }, "playtime");
-      // Capped at 30 so the list stays small without virtualization (spec 1.10); search narrows it.
+      // Capped at 30 so the list stays small without virtualization; search narrows it.
       const shown = ids.slice(0, 30);
       await games.ensure(shown);
       list.replaceChildren(

@@ -1,4 +1,4 @@
-// error.rs - One error shape for every command; the UI renders it inline (spec 12.4).
+// error.rs - One error shape for every command; the UI renders it inline.
 
 use moodex_library::{LibraryError, PlayError};
 use moodex_rawg::RawgError;

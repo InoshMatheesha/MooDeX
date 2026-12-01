@@ -1,5 +1,5 @@
-//! moodex-images - Content-addressed cover cache: memory LRU over disk, WebP variants, 6 fetches max (spec 10).
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap (spec 4.2)
+//! moodex-images - Content-addressed cover cache: memory LRU over disk, WebP variants, 6 fetches max.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))] // tests may unwrap
 
 use camino::{Utf8Path, Utf8PathBuf};
 use image::{DynamicImage, ImageReader, Limits};
@@ -83,7 +83,7 @@ pub struct GcReport {
     pub bytes_after: u64,
 }
 
-// SHA-256 of the source URL - the content address (not MD5, spec 10).
+// SHA-256 of the source URL - the content address (not MD5).
 pub fn hash_url(url: &str) -> ContentHash {
     ContentHash(hex::encode(Sha256::digest(url.trim().as_bytes())))
 }
@@ -367,7 +367,7 @@ fn resize_to_width(img: &DynamicImage, w: u32) -> DynamicImage {
     img.resize_exact(w, h, image::imageops::FilterType::Triangle)
 }
 
-// Temp file then persist: a half-written cover is impossible (spec 10).
+// Temp file then persist: a half-written cover is impossible.
 fn write_atomic(path: &Utf8Path, bytes: &[u8]) -> Result<(), ImageError> {
     let dir = path.parent().ok_or_else(|| ImageError::Io(format!("no parent for {path}")))?;
     std::fs::create_dir_all(dir)?;

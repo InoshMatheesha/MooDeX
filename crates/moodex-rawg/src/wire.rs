@@ -1,4 +1,4 @@
-// wire.rs - Typed RAWG response shapes with defaults for optional fields (spec 9.3).
+// wire.rs - Typed RAWG response shapes with defaults for optional fields.
 
 use moodex_core::RawgGame;
 use serde::{Deserialize, Serialize};

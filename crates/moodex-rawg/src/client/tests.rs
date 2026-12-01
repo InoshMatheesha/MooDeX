@@ -1,4 +1,4 @@
-// tests.rs - Contract tests against a mock RAWG (spec 14): 429, 500, malformed, empty, cache.
+// tests.rs - Contract tests against a mock RAWG: 429, 500, malformed, empty, cache.
 
 use super::*;
 use std::collections::HashMap;

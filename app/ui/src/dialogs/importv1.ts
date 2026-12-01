@@ -1,4 +1,4 @@
-// importv1.ts - Review the v1 import plan before anything is written (spec 15 steps 1-5).
+// importv1.ts - Review the v1 import plan before anything is written.
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type ImportPlan } from "../api";
 import { h, minutesLabel } from "../dom";

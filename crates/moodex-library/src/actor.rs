@@ -1,4 +1,4 @@
-// actor.rs - LibraryActor: SOLE owner of library state; all mutation is message passing (spec 7).
+// actor.rs - LibraryActor: SOLE owner of library state; all mutation is message passing.
 
 use crate::import::{self, ExportDoc, ImportPlan, ImportReport};
 use crate::settings::Settings;
@@ -35,7 +35,7 @@ pub struct Deps {
     pub backup_dir: Option<Utf8PathBuf>,
 }
 
-// Pushed to the frontend and the tracker; granular, never "reload everything" (spec 7.1).
+// Pushed to the frontend and the tracker; granular, never "reload everything".
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum LibraryEvent {
@@ -185,7 +185,7 @@ pub struct LibraryHandle {
 }
 
 impl LibraryHandle {
-    // Run recovery (spec 7.4), then spawn the actor task.
+    // Run recovery, then spawn the actor task.
     pub async fn spawn(store: Store, deps: Deps) -> Result<Self, LibraryError> {
         let (events, _) = broadcast::channel(1024);
         let mut actor = Actor::start(store, deps, events.clone())?;
@@ -207,7 +207,7 @@ impl LibraryHandle {
         }
     }
 
-    // Request/response over a oneshot; a wedged actor yields Busy, never unbounded memory (spec 7.3).
+    // Request/response over a oneshot; a wedged actor yields Busy, never unbounded memory.
     async fn call<R>(&self, make: impl FnOnce(Reply<R>) -> Cmd) -> Result<R, LibraryError> {
         let (tx, rx) = oneshot::channel();
         match tokio::time::timeout(SEND_TIMEOUT, self.tx.send(make(tx))).await {
@@ -268,7 +268,7 @@ impl LibraryHandle {
         self.call(|reply| Cmd::DeleteGame { id, reply }).await?
     }
 
-    // Canonicalise paths off the actor, then hand over (spec 8.4).
+    // Canonicalise paths off the actor, then hand over.
     pub async fn set_install(&self, id: GameId, install: Option<Install>) -> Result<(), LibraryError> {
         let (install, missing) = match install {
             None => (None, false),
@@ -348,7 +348,7 @@ impl LibraryHandle {
         plan: ImportPlan,
         accepted: Vec<(String, String)>,
     ) -> Result<ImportReport, LibraryError> {
-        // Back up the v1 file before anything is written (spec 15 step 5).
+        // Back up the v1 file before anything is written.
         import::backup_v1_file(&plan.source_path)?;
         self.call(|reply| Cmd::ImportV1 { plan: Box::new(plan), accepted, reply }).await?
     }
@@ -409,7 +409,7 @@ struct Actor {
 }
 
 impl Actor {
-    // Startup recovery runs before the first command (spec 7.4).
+    // Startup recovery runs before the first command.
     fn start(mut store: Store, deps: Deps, events: broadcast::Sender<LibraryEvent>) -> Result<Self, LibraryError> {
         // 1. Migrations already applied by Store::open_rw in one transaction.
         // 2. Close orphaned sessions at their last heartbeat.
@@ -428,7 +428,7 @@ impl Actor {
         let games: HashMap<GameId, Game> = store.load_games()?.into_iter().map(|g| (g.id, g)).collect();
         let stats = store.play_stats_all()?;
         let estimates = store.games_with_estimates()?;
-        // 3. Flag installs whose files vanished; nothing is deleted (spec 7.4).
+        // 3. Flag installs whose files vanished; nothing is deleted.
         let missing: HashSet<GameId> = games.values().filter(|g| install_missing(g)).map(|g| g.id).collect();
         let mut actor = Actor {
             store,
@@ -443,7 +443,7 @@ impl Actor {
             registry: deps.registry,
             backup_dir: deps.backup_dir,
         };
-        // 4. Daily rolling backup; image cache GC runs at startup and daily (spec 10).
+        // 4. Daily rolling backup; image cache GC runs at startup and daily.
         actor.roll_backup();
         let images = actor.images.clone();
         tokio::spawn(async move {
@@ -661,7 +661,7 @@ impl Actor {
         }
     }
 
-    // --- Mutations: SQLite first, then memory, then broadcast (spec 7.2) ---
+    // --- Mutations: SQLite first, then memory, then broadcast ---
 
     fn add_game(&mut self, draft: GameDraft) -> Result<GameId, LibraryError> {
         let g = draft.into_game(now_ms())?;
@@ -739,7 +739,7 @@ impl Actor {
         Ok(())
     }
 
-    // User-confirmed only (spec 1.3). Keep's fields win; gaps are filled from absorb.
+    // User-confirmed only. Keep's fields win; gaps are filled from absorb.
     fn merge(&mut self, keep: GameId, absorb: GameId) -> Result<(), LibraryError> {
         if keep == absorb {
             return Err(LibraryError::Invalid("cannot merge a game with itself".into()));
@@ -829,7 +829,7 @@ impl Actor {
         self.emit(LibraryEvent::RegistryChanged);
     }
 
-    // --- Sessions (spec 8.2) ---------------------------------------------
+    // --- Sessions ---------------------------------------------
 
     fn play_event(&mut self, ev: PlayEvent) {
         let span = tracing::info_span!("play_event", game_id = tracing::field::Empty);

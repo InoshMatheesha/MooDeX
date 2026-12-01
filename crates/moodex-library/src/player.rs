@@ -1,4 +1,4 @@
-// player.rs - The Play button (spec 8.5): typed errors, tracked launch, hand-off to the tracker.
+// player.rs - The Play button: typed errors, tracked launch, hand-off to the tracker.
 
 use crate::{LibraryError, LibraryHandle, TrackerHandle};
 use camino::Utf8PathBuf;

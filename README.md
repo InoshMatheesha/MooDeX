@@ -65,7 +65,7 @@ A fast, private game library for Windows. Keep every PC game in one list, track 
 | **Auto-detect** | Watch your game folders. Installers, redistributables and crash reporters are skipped. Games you remove are not re-added. |
 | **Dashboard** | Status counts, total hours, your G.O.A.T. game, a most-played podium and a live "Playing now" panel. |
 | **Discover** | Browse Trending, Upcoming and Popular games, or search 800k+ games from the RAWG catalogue. Results are cached, so Discover still works offline. |
-| **Updates** | Check for updates in Settings, or let MooDeX check quietly at startup. |
+| **Updates** | Check for updates in Settings. Each download is signature-verified before it installs. |
 | **Moving from v1** | Import your MooDeX 1 library with its playtime. You review everything first, and nothing is merged silently. |
 
 ## How playtime is measured
@@ -122,10 +122,10 @@ gantt
 
 ## Updates
 
-1. Open **Settings > Updates** and click **Check for updates**.
-2. If a newer version is out, open its download page from there and run the new installer. Your library stays as it is.
+MooDeX updates itself from GitHub Releases:
 
-Versions 2.0.4 to 2.0.11 update themselves: click **Download & install** in the same place.
+1. Open **Settings > Updates** and click **Check for updates**.
+2. If a newer version is out, click **Download & install**. The package's signature is verified against a key built into the app, then it installs and restarts.
 
 MooDeX can also check quietly at startup; you can turn that off in the same section.
 
@@ -239,7 +239,7 @@ flowchart LR
 <br>
 
 1. Bump `version` in `app/src-tauri/tauri.conf.json`, `Cargo.toml` and `app/package.json`, and add a `## <version>` section to `CHANGELOG.md`.
-2. Set `MOODEX_SIGN_PASSWORD` and run `scripts\build.ps1`. It Authenticode-signs and timestamps `MooDeX.exe` and both installers with `%USERPROFILE%\.moodex-signing\MooDeX.pfx`, signs the update packages with `%USERPROFILE%\.tauri\moodex.key`, and writes `target\release\bundle\latest.json`.
+2. Run `scripts\build.ps1` and type the signing password when it asks. It Authenticode-signs and timestamps `MooDeX.exe` and both installers with `%USERPROFILE%\.moodex-signing\MooDeX.pfx`, signs the update packages with `%USERPROFILE%\.tauri\moodex.key`, and writes `target\release\bundle\latest.json`.
 3. Create the release `v<version>`. Attach the `-setup.exe`, the `.msi`, both `.sig` files, `latest.json` and `SHA256SUMS.txt`.
 
 The website and installed apps both pick up the new version from the release automatically.

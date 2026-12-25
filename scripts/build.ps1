@@ -32,7 +32,7 @@ if (Test-Path $keyFile) {
 }
 
 # Authenticode: sign with the local certificate when present (kept outside the repo).
-# Override with -CertPath / $env:MOODEX_SIGN_PASSWORD; set MOODEX_SIGNTOOL if signtool.exe isn't found.
+# Asks for the password unless $env:MOODEX_SIGN_PASSWORD is set; override with -CertPath; set MOODEX_SIGNTOOL if signtool.exe isn't found.
 if (-not $CertPath) { $CertPath = Join-Path $env:USERPROFILE ".moodex-signing\MooDeX.pfx" }
 $signArgs = $null
 if (Test-Path $CertPath) {
@@ -41,7 +41,13 @@ if (Test-Path $CertPath) {
         $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
     }
     if (-not $signtool -or -not (Test-Path $signtool)) { throw "signtool.exe not found - set MOODEX_SIGNTOOL to its full path." }
-    if (-not $env:MOODEX_SIGN_PASSWORD) { throw "Set MOODEX_SIGN_PASSWORD to the password of $CertPath." }
+    if (-not $env:MOODEX_SIGN_PASSWORD) {
+        $typed = Read-Host "Password of $CertPath" -AsSecureString
+        $env:MOODEX_SIGN_PASSWORD = (New-Object PSCredential "x", $typed).GetNetworkCredential().Password
+    }
+    # A wrong password should stop the build now, not after ten minutes.
+    try { [void](New-Object Security.Cryptography.X509Certificates.X509Certificate2 $CertPath, $env:MOODEX_SIGN_PASSWORD) }
+    catch { throw "That password does not open $CertPath." }
     $signArgs = @("sign", "/f", $CertPath, "/p", $env:MOODEX_SIGN_PASSWORD, "/fd", "SHA256",
         "/tr", "http://timestamp.digicert.com", "/td", "SHA256", "/d", "MooDeX")
     # tauri bundle signs the installers and bundled DLLs; the main exe is signed below before bundling.
@@ -81,7 +87,12 @@ try {
         npx tauri bundle @bundleArgs
         if ($LASTEXITCODE -ne 0) { throw "tauri bundle failed" }
     }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    # Both files hold the signing password in plain text.
+    if ($signConfPath) { Remove-Item $signConfPath -ErrorAction SilentlyContinue }
+    Remove-Item (Join-Path $rel "nsis\x64\installer.nsi") -ErrorAction SilentlyContinue
+}
 
 # Updater feed for GitHub Releases: latest.json points at the signed NSIS installer.
 $setup = Join-Path $rel "bundle\nsis\MooDeX_${version}_x64-setup.exe"
@@ -102,6 +113,14 @@ if (Test-Path $sig) {
     # No BOM: the updater parses this with a strict JSON reader.
     [IO.File]::WriteAllText($feedPath, ($feed | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
     Write-Host "Updater feed: $feedPath"
+}
+
+# Checksums published with the release.
+if (-not $NoBundle) {
+    $msi = Join-Path $rel "bundle\msi\MooDeX_${version}_x64_en-US.msi"
+    $made = @($setup, "$setup.sig", $msi, "$msi.sig") | Where-Object { Test-Path $_ }
+    $sums = $made | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), (Split-Path $_ -Leaf) }
+    [IO.File]::WriteAllLines((Join-Path $rel "bundle\SHA256SUMS.txt"), [string[]]$sums)
 }
 
 if (Test-Path $exe) {

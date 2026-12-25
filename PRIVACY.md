@@ -39,7 +39,7 @@ MooDeX only establishes network connections for essential functionality explicit
 - **When it occurs:** When you manually click "Check for updates" in Settings, or automatically on startup if the optional "Check for updates on launch" setting is enabled (can be toggled off at any time).
 - **What is sent:** A standard HTTPS request to query version release information. No account or user data is included.
 - **Destination:** GitHub Releases API (`https://api.github.com/repos/InoshMatheesha/MooDeX/releases/latest`).
-- **Verification:** Versions up to 2.0.11 download updates themselves and verify their signature against an embedded public key before installation. From 2.1.0, MooDeX only asks whether a newer version exists and opens its download page.
+- **Verification:** Downloaded updates are cryptographically signature-verified against an embedded public key before installation.
 
 ---
 

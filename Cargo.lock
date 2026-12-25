@@ -3575,11 +3575,13 @@ name = "moodex-native"
 version = "2.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "camino",
  "eframe",
  "egui",
  "image",
  "keyring",
+ "minisign-verify",
  "moodex-core",
  "moodex-images",
  "moodex-library",
@@ -3593,6 +3595,7 @@ dependencies = [
  "rfd 0.15.4",
  "serde",
  "serde_json",
+ "tempfile",
  "time",
  "tokio",
  "tracing",

@@ -10,7 +10,7 @@
 
 ### Changed
 - **The dashboard fits one window.** Everything is visible at once, with no scrolling.
-- **Updates open the download page.** MooDeX still tells you when a new version is out; you now download its installer from GitHub.
+- **Calmer updates.** Download & install now shows its progress in Settings > Updates, and MooDeX closes only after you allow the installer to run.
 
 ## 2.0.11
 

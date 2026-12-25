@@ -605,14 +605,37 @@ impl App {
         let t = self.t;
         self.part(ui, "Updates", &format!("Installed version {}", env!("CARGO_PKG_VERSION")));
         if !self.updates.note.is_empty() {
-            let c = if self.updates.found.is_some() { t.ok } else { t.ink2 };
+            let c = match (self.updates.bad, self.updates.found.is_some()) {
+                (true, _) => t.bad,
+                (_, true) => t.ok,
+                _ => t.ink2,
+            };
             para(ui, &self.updates.note, St(14.0, MED, c));
         }
+        if let Some(g) = self.updates.got.clone() {
+            para(ui, &g.words(), St(14.0, MED, t.ink));
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(460.0), 8.0), Sense::hover());
+            fill(ui.painter(), r, 4.0, t.surface3);
+            let part = g.part().unwrap_or(0.0);
+            fill(ui.painter(), rr(r.left(), r.top(), (r.width() * part).max(8.0), 8.0), 4.0, t.accent);
+            ui.add_space(6.0);
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(80));
+        }
         ui.horizontal(|ui| {
-            if self.updates.found.is_some()
-                && btn("Get the update").icon("up-right").kind(Kind::Primary).show(ui, &t).clicked()
-            {
-                self.open_path(LINKS[1].3);
+            if let Some(r) = &self.updates.found {
+                let own = r.package().is_some();
+                let b = if own {
+                    btn("Download & install").icon("download")
+                } else {
+                    btn("Get the update").icon("up-right")
+                };
+                if b.kind(Kind::Primary).enabled(!self.updates.busy).show(ui, &t).clicked() {
+                    if own {
+                        self.install_update();
+                    } else {
+                        self.open_path(LINKS[1].3);
+                    }
+                }
             }
             if btn("Check for updates").icon("refresh").enabled(!self.updates.busy).show(ui, &t).clicked() {
                 self.check_updates();
@@ -620,7 +643,8 @@ impl App {
         });
         if let Some(r) = self.updates.found.clone() {
             heading(ui, &t, &format!("What's new in {}", r.version));
-            note(ui, &t, if r.notes.trim().is_empty() { "No release notes." } else { r.notes.trim() });
+            let notes = r.plain_notes();
+            note(ui, &t, if notes.is_empty() { "No release notes." } else { &notes });
         }
         let help = "MooDeX asks GitHub for a newer version when it starts.";
         self.flip(ui, "Check for updates at startup", help, "auto_update_check", self.s.auto_update_check, true);

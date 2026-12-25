@@ -291,6 +291,16 @@ const STOPS: &[Stop] = &[
     Stop { name: "set-discover", wait: 0.7, act: |a, _| a.settings_tab(4) },
     Stop { name: "set-data", wait: 0.7, act: |a, _| a.settings_tab(5) },
     Stop { name: "set-updates", wait: 0.7, act: |a, _| a.settings_tab(6) },
+    Stop {
+        name: "update-found",
+        wait: 0.5,
+        act: |a, _| {
+            a.go(Page::Settings);
+            a.settings_tab(6);
+            a.demo_update(None);
+        },
+    },
+    Stop { name: "update-loading", wait: 0.5, act: |a, _| a.demo_update(Some(3_900_000)) },
     Stop { name: "set-about", wait: 0.7, act: |a, _| a.settings_tab(7) },
     Stop {
         name: "old-dash",

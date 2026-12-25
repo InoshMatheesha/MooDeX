@@ -1,13 +1,15 @@
 // desktop.rs - Window and single-copy helpers for the native app, so `unsafe` stays in this crate.
 
 use std::ffi::c_void;
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{w, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::System::Threading::{CreateEventW, CreateMutexW, SetEvent, WaitForSingleObject, INFINITE};
-use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+use windows::Win32::UI::Shell::{
+    SetCurrentProcessExplicitAppUserModelID, ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_HIDE, SW_RESTORE, SW_SHOW,
+    IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL,
 };
 
 // What starting a copy of the app found.
@@ -49,6 +51,24 @@ pub fn claim_single_copy(event: &str, other_mutex: &str, on_show: impl Fn() + Se
         on_show();
     });
     Claim::First
+}
+
+// Start a program the way Explorer does, so Windows can ask for permission when the program needs it.
+// Waits for that answer; No comes back as an error.
+pub fn open_program(file: &std::path::Path, args: &str) -> std::io::Result<()> {
+    let (file, args) = (HSTRING::from(file), HSTRING::from(args));
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        // The calling thread has no message loop, and errors come back to the caller instead of a box.
+        fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+        lpVerb: w!("open"),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(args.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: `info` and the strings it points to outlive the call.
+    unsafe { ShellExecuteExW(&mut info) }.map_err(std::io::Error::from)
 }
 
 // Groups the window with its shortcut on the taskbar.
@@ -120,5 +140,13 @@ mod tests {
         rx.recv_timeout(Duration::from_secs(5)).unwrap();
         // A different native copy that finds the earlier app's mutex held.
         assert_eq!(claim_single_copy(&format!("{ev}-b"), &mx, || ()), Claim::OtherApp);
+    }
+
+    #[test]
+    fn programs_start_or_say_why_not() {
+        let windows = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap());
+        // Without arguments it does nothing and shows nothing.
+        open_program(&windows.join("System32").join("rundll32.exe"), "").unwrap();
+        assert!(open_program(&windows.join("no-such-program.exe"), "").is_err());
     }
 }

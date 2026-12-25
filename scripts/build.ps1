@@ -31,8 +31,33 @@ if (Test-Path $keyFile) {
     $bundleArgs = @("--config", '{"bundle":{"createUpdaterArtifacts":false}}')
 }
 
+# The certificate's password: from $env:MOODEX_SIGN_PASSWORD, else the saved copy, else typed once and saved.
+# The copy is encrypted by Windows for this user on this PC; delete the .password file to forget it.
+function Get-SignPassword([string]$cert) {
+    $store = [IO.Path]::ChangeExtension($cert, ".password")
+    $plain = { param($s) (New-Object PSCredential "x", $s).GetNetworkCredential().Password }
+    $opens = {
+        param($p)
+        try { [void](New-Object Security.Cryptography.X509Certificates.X509Certificate2 $cert, $p); $true } catch { $false }
+    }
+    if ($env:MOODEX_SIGN_PASSWORD) {
+        if (& $opens $env:MOODEX_SIGN_PASSWORD) { return $env:MOODEX_SIGN_PASSWORD }
+        throw "MOODEX_SIGN_PASSWORD does not open $cert."
+    }
+    if (Test-Path $store) {
+        # Unreadable or out of date (another user, a new certificate or password): ask again.
+        try { $p = & $plain ((Get-Content $store -Raw).Trim() | ConvertTo-SecureString -ErrorAction Stop) } catch { $p = $null }
+        if ($p -and (& $opens $p)) { return $p }
+    }
+    $typed = Read-Host "Password of $cert" -AsSecureString
+    $p = & $plain $typed
+    if (-not (& $opens $p)) { throw "That password does not open $cert." }
+    $typed | ConvertFrom-SecureString | Set-Content $store
+    return $p
+}
+
 # Authenticode: sign with the local certificate when present (kept outside the repo).
-# Asks for the password unless $env:MOODEX_SIGN_PASSWORD is set; override with -CertPath; set MOODEX_SIGNTOOL if signtool.exe isn't found.
+# Override with -CertPath; set MOODEX_SIGNTOOL if signtool.exe isn't found.
 if (-not $CertPath) { $CertPath = Join-Path $env:USERPROFILE ".moodex-signing\MooDeX.pfx" }
 $signArgs = $null
 if (Test-Path $CertPath) {
@@ -41,13 +66,7 @@ if (Test-Path $CertPath) {
         $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
     }
     if (-not $signtool -or -not (Test-Path $signtool)) { throw "signtool.exe not found - set MOODEX_SIGNTOOL to its full path." }
-    if (-not $env:MOODEX_SIGN_PASSWORD) {
-        $typed = Read-Host "Password of $CertPath" -AsSecureString
-        $env:MOODEX_SIGN_PASSWORD = (New-Object PSCredential "x", $typed).GetNetworkCredential().Password
-    }
-    # A wrong password should stop the build now, not after ten minutes.
-    try { [void](New-Object Security.Cryptography.X509Certificates.X509Certificate2 $CertPath, $env:MOODEX_SIGN_PASSWORD) }
-    catch { throw "That password does not open $CertPath." }
+    $env:MOODEX_SIGN_PASSWORD = Get-SignPassword $CertPath
     $signArgs = @("sign", "/f", $CertPath, "/p", $env:MOODEX_SIGN_PASSWORD, "/fd", "SHA256",
         "/tr", "http://timestamp.digicert.com", "/td", "SHA256", "/d", "MooDeX")
     # tauri bundle signs the installers and bundled DLLs; the main exe is signed below before bundling.
@@ -84,7 +103,8 @@ try {
     }
 
     if (-not $NoBundle) {
-        npx tauri bundle @bundleArgs
+        # --ci: the updater key has no password, and without it Tauri would stop to ask for one.
+        npx tauri bundle --ci @bundleArgs
         if ($LASTEXITCODE -ne 0) { throw "tauri bundle failed" }
     }
 } finally {

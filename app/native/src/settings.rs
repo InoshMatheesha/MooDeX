@@ -342,7 +342,8 @@ impl App {
             ui,
             "Game folders",
             "Pick the folders your games are installed in. MooDeX finds each game's executable, adds it with a matching \
-             cover, and watches the folders, so new installs appear by themselves.",
+             cover, and watches the folders: new installs appear by themselves, and games you remove leave My PC Games \
+             but keep their playtime in My Library.",
         );
         let folders = self.s.scan_folders.clone();
         if folders.is_empty() {

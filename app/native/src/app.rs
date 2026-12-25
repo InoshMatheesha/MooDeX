@@ -85,6 +85,8 @@ pub struct App {
     quit: bool,
     pub calmed_at: f64,
     placed: bool,
+    // Started with Windows and set to start minimized: hide once the first frame is drawn.
+    tuck: bool,
     // The search bar takes the keyboard on the next frame.
     pub find_focus: bool,
     styled: Option<T>,
@@ -111,10 +113,14 @@ impl App {
         steps: Receiver<Step>,
         s: Settings,
         prefs: Prefs,
+        quiet: bool,
     ) -> Self {
         let _ = eng.ctx.set(cc.egui_ctx.clone());
         gfx::install_fonts(&cc.egui_ctx);
         win::set_window(cc);
+        if quiet {
+            win::cloak(true);
+        }
         let sys_light = win::light_mode();
         let t = T::new(&s.look, &s.theme, sys_light);
         gfx::set_mode(t.marquee, !s.animations);
@@ -148,6 +154,7 @@ impl App {
             quit: false,
             calmed_at: 0.0,
             placed: false,
+            tuck: quiet,
             find_focus: false,
             styled: None,
             s,
@@ -197,12 +204,20 @@ impl App {
     }
 
     pub fn on_scan(&mut self, ev: ScanEvent) {
-        let ScanEvent::Finished { report } = ev else { return };
         let some = |v: &[String]| match v {
             [one] => one.clone(),
             [one, two] => format!("{one} and {two}"),
             [one, rest @ ..] => format!("{one} and {} more", rest.len()),
             [] => String::new(),
+        };
+        let report = match ev {
+            ScanEvent::Started => return,
+            ScanEvent::Removed { titles } => {
+                let what = some(&titles);
+                self.toast(format!("{what} left this PC. Your playtime stays in My Library."), Tone::Info);
+                return;
+            }
+            ScanEvent::Finished { report } => report,
         };
         if !report.added.is_empty() {
             self.toast(format!("Found {}", some(&report.added)), Tone::Good);
@@ -405,6 +420,12 @@ impl eframe::App for App {
             step(self, ctx);
         }
         self.refresh();
+        // The first frame has been drawn, so the window can go to the tray.
+        if self.tuck && self.placed {
+            self.tuck = false;
+            win::hide();
+            win::cloak(false);
+        }
         if ctx.input(|i| i.viewport().close_requested()) && !self.quit && self.s.minimize_to_tray && self.tray.is_some()
         {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
@@ -432,6 +453,9 @@ impl eframe::App for App {
         if !self.placed {
             self.placed = true;
             self.page_at = self.now;
+        }
+        if self.tuck {
+            ctx.request_repaint();
         }
         self.remember_place(&ctx);
         let full: Rect = ctx.content_rect();

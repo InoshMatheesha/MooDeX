@@ -1,9 +1,9 @@
 // desktop.rs - Window and single-copy helpers for the native app, so `unsafe` stays in this crate.
 
 use std::ffi::c_void;
-use windows::core::{w, HSTRING, PCWSTR};
+use windows::core::{w, BOOL, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND};
-use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::System::Threading::{CreateEventW, CreateMutexW, SetEvent, WaitForSingleObject, INFINITE};
 use windows::Win32::UI::Shell::{
     SetCurrentProcessExplicitAppUserModelID, ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
@@ -107,6 +107,20 @@ impl WindowRef {
     pub fn is_shown(self) -> bool {
         // SAFETY: both calls only read window state.
         unsafe { IsWindowVisible(self.hwnd()).as_bool() && !IsIconic(self.hwnd()).as_bool() }
+    }
+
+    // A cloaked window counts as shown but never reaches the screen.
+    pub fn cloak(self, on: bool) {
+        let v = BOOL::from(on);
+        // SAFETY: the pointer and size describe one BOOL that outlives the call.
+        let _ = unsafe {
+            DwmSetWindowAttribute(
+                self.hwnd(),
+                DWMWA_CLOAK,
+                std::ptr::from_ref(&v).cast(),
+                std::mem::size_of_val(&v) as u32,
+            )
+        };
     }
 
     // Windows 11 rounds the corners of a window drawn without a frame.

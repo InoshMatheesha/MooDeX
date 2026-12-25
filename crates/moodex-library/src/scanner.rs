@@ -1,20 +1,42 @@
-// scanner.rs - Auto-detect games in user-chosen folders; watches them (ReadDirectoryChangesW, no polling).
+// scanner.rs - Auto-detect games in user-chosen folders and notice when they are removed. The folders are watched
+// (ReadDirectoryChangesW); a slow check covers unplugged drives and games kept elsewhere.
 
-use crate::{LibraryEvent, LibraryHandle};
+use crate::actor::install_missing;
+use crate::{GameView, LibraryEvent, LibraryHandle};
 use camino::{Utf8Path, Utf8PathBuf};
 use moodex_core::matching::rank_matches;
 use moodex_core::paths::path_key;
-use moodex_core::scan::{folder_title, is_junk_dir, pick_main_exe};
-use moodex_core::{GameDraft, GameFilter, GameId, Install, LaunchTarget, SortOrder, Status};
+use moodex_core::scan::{folder_title, is_junk_dir, pick_main_exe, pick_replacement};
+use moodex_core::text::match_key;
+use moodex_core::{GameDraft, GameFilter, GameId, Install, LaunchTarget, RawgGame, SortOrder, Status};
 use moodex_rawg::RawgClient;
 use notify::{EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{broadcast, mpsc, oneshot};
+use tokio::sync::{broadcast, mpsc, oneshot, Notify};
+use tokio::time::Instant;
 
-// Wait this long after the last file change before scanning (installers write for a while).
-const SETTLE: Duration = Duration::from_secs(20);
+// How long the scanner waits before it looks.
+#[derive(Debug, Clone, Copy)]
+pub struct Pace {
+    // After the last new file, before scanning (installers write for a while).
+    pub settle: Duration,
+    // After the first change, before checking which games are still there.
+    pub check: Duration,
+    // Between checks for what no watcher reports: drives that come and go, games outside the folders.
+    pub tick: Duration,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Self { settle: Duration::from_secs(20), check: Duration::from_secs(3), tick: Duration::from_secs(300) }
+    }
+}
+
+// Folders this close to a scan folder can be whole games (root\steamapps\common\Game).
+const NEAR: usize = 3;
 const MAX_DEPTH: usize = 5;
 const MAX_ENTRIES: usize = 6000;
 // Minimum ranking score to trust a RAWG match for cover and metadata.
@@ -33,6 +55,8 @@ pub struct ScanReport {
 pub enum ScanEvent {
     Started,
     Finished { report: ScanReport },
+    // Games whose files are gone from this PC; they stay in the library with their playtime.
+    Removed { titles: Vec<String> },
 }
 
 enum Cmd {
@@ -65,12 +89,34 @@ pub fn game_folder_for(path: &Utf8Path, roots: &[String]) -> Option<Utf8PathBuf>
     for root in roots {
         for folder in game_folders(Utf8Path::new(root)) {
             let fk = path_key(folder.as_str());
-            if key == fk || key.starts_with(&format!("{fk}\\")) {
+            if within(&key, &fk) {
                 return Some(folder);
             }
         }
     }
     None
+}
+
+// Whether one path key is another, or inside it.
+fn within(key: &str, folder: &str) -> bool {
+    key.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+}
+
+fn is_exe(p: &Utf8Path) -> bool {
+    p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe"))
+}
+
+// The files an install points at, as keys.
+fn install_keys(i: &Install) -> Vec<String> {
+    let launch = match &i.launch {
+        LaunchTarget::Exe { path, .. } | LaunchTarget::Shortcut { path } => Some(path),
+        LaunchTarget::Uri { .. } => None,
+    };
+    launch.into_iter().chain(&i.detect_exe).map(|p| path_key(p.as_str())).collect()
+}
+
+fn present(folders: &[String]) -> HashSet<String> {
+    folders.iter().filter(|f| Utf8Path::new(f).is_dir()).cloned().collect()
 }
 
 fn subdirs(dir: &Utf8Path) -> Vec<Utf8PathBuf> {
@@ -137,7 +183,7 @@ fn collect_exes(folder: &Utf8Path) -> Vec<(Utf8PathBuf, u64)> {
                 if depth < MAX_DEPTH && p.file_name().is_some_and(|n| !is_junk_dir(n)) {
                     stack.push((p, depth + 1));
                 }
-            } else if ft.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
+            } else if ft.is_file() && is_exe(&p) {
                 let size = e.metadata().map(|m| m.len()).unwrap_or(0);
                 if let Ok(rel) = p.strip_prefix(folder) {
                     out.push((rel.to_owned(), size));
@@ -154,12 +200,21 @@ pub struct Scanner {
     events: broadcast::Sender<ScanEvent>,
     folders: Vec<String>,
     ignored: Vec<String>,
+    // The folders that existed when the watcher was made.
+    here: HashSet<String>,
     watcher: Option<notify::RecommendedWatcher>,
+    // Rung when files appeared or vanished in a watched folder.
+    stirred: Arc<Notify>,
+    pace: Pace,
     tx: mpsc::Sender<Cmd>,
 }
 
 impl Scanner {
     pub fn spawn(library: LibraryHandle, rawg: RawgClient) -> ScannerHandle {
+        Self::spawn_paced(library, rawg, Pace::default())
+    }
+
+    pub fn spawn_paced(library: LibraryHandle, rawg: RawgClient, pace: Pace) -> ScannerHandle {
         let (tx, rx) = mpsc::channel(512);
         let (events, _) = broadcast::channel(32);
         let s = Scanner {
@@ -168,7 +223,10 @@ impl Scanner {
             events: events.clone(),
             folders: Vec::new(),
             ignored: Vec::new(),
+            here: HashSet::new(),
             watcher: None,
+            stirred: Arc::new(Notify::new()),
+            pace,
             tx: tx.clone(),
         };
         tokio::spawn(s.run(rx));
@@ -186,6 +244,10 @@ impl Scanner {
         let mut pending: HashSet<Utf8PathBuf> = HashSet::new();
         let settle = tokio::time::sleep(Duration::from_secs(3600 * 24 * 365));
         tokio::pin!(settle);
+        let stirred = Arc::clone(&self.stirred);
+        let mut check_at: Option<Instant> = None;
+        let mut tick = tokio::time::interval_at(Instant::now() + self.pace.tick, self.pace.tick);
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             tokio::select! {
                 cmd = rx.recv() => match cmd {
@@ -201,7 +263,7 @@ impl Scanner {
                     Some(Cmd::Changed(p)) => {
                         if let Some(f) = game_folder_for(&p, &self.folders) {
                             pending.insert(f);
-                            settle.as_mut().reset(tokio::time::Instant::now() + SETTLE);
+                            settle.as_mut().reset(Instant::now() + self.pace.settle);
                         }
                     }
                 },
@@ -223,8 +285,17 @@ impl Scanner {
                     let batch: Vec<Utf8PathBuf> = pending.drain().collect();
                     tracing::info!(folders = batch.len(), "new files settled; scanning changed game folders");
                     self.scan(batch).await;
-                    settle.as_mut().reset(tokio::time::Instant::now() + Duration::from_secs(3600 * 24 * 365));
+                    settle.as_mut().reset(Instant::now() + Duration::from_secs(3600 * 24 * 365));
                 }
+                // Counted from the first change, so a long uninstall cannot keep putting it off.
+                () = stirred.notified() => {
+                    check_at.get_or_insert_with(|| Instant::now() + self.pace.check);
+                }
+                () = tokio::time::sleep_until(check_at.unwrap_or_else(Instant::now)), if check_at.is_some() => {
+                    check_at = None;
+                    self.look().await;
+                }
+                _ = tick.tick() => self.look().await,
             }
         }
     }
@@ -234,24 +305,31 @@ impl Scanner {
         self.folders = folders;
         self.ignored = ignored;
         self.watcher = None;
+        self.here = present(&self.folders);
         if self.folders.is_empty() {
             return;
         }
         let tx = self.tx.clone();
+        let stirred = Arc::clone(&self.stirred);
+        let roots: Vec<Utf8PathBuf> = self.folders.iter().map(Utf8PathBuf::from).collect();
         let handler = move |res: notify::Result<notify::Event>| {
             let Ok(ev) = res else { return };
-            if !matches!(ev.kind, EventKind::Create(_) | EventKind::Modify(notify::event::ModifyKind::Name(_))) {
-                return;
-            }
+            let came = match ev.kind {
+                EventKind::Create(_) | EventKind::Modify(notify::event::ModifyKind::Name(_)) => true,
+                EventKind::Remove(_) => false,
+                _ => return,
+            };
             for p in ev.paths {
-                // Only new executables matter; ignore saves, shaders and logs.
-                if !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
+                let Ok(p) = Utf8PathBuf::from_path_buf(p) else { continue };
+                // Only programs and whole game folders matter; ignore saves, shaders and logs. A folder moved in
+                // or out (the Recycle Bin counts) is reported once, without the files inside it.
+                let near = || roots.iter().any(|r| p.strip_prefix(r).is_ok_and(|x| x.components().count() <= NEAR));
+                if !is_exe(&p) && !near() {
                     continue;
                 }
-                if let Ok(p) = Utf8PathBuf::from_path_buf(p) {
-                    if tx.try_send(Cmd::Changed(p)).is_err() {
-                        tracing::debug!("scan queue full; the next full scan will catch it");
-                    }
+                stirred.notify_one();
+                if came && (is_exe(&p) || p.is_dir()) && tx.try_send(Cmd::Changed(p)).is_err() {
+                    tracing::debug!("scan queue full; the next full scan will catch it");
                 }
             }
         };
@@ -262,11 +340,66 @@ impl Scanner {
                         tracing::warn!(folder = %f, error = %e, "cannot watch game folder");
                     }
                 }
-                tracing::info!(folders = self.folders.len(), "watching game folders for new installs");
+                tracing::info!(folders = self.folders.len(), "watching game folders");
                 self.watcher = Some(w);
             }
             Err(e) => tracing::warn!(error = %e, "folder watcher unavailable; use Scan now"),
         }
+    }
+
+    fn emit(&self, e: ScanEvent) {
+        if self.events.send(e).is_err() {
+            tracing::trace!("no scan listeners");
+        }
+    }
+
+    async fn games(&self) -> Vec<GameView> {
+        self.library.list_games(GameFilter::default(), SortOrder::Title).await.unwrap_or_default()
+    }
+
+    // Something may have been removed or brought back.
+    async fn look(&mut self) {
+        let folders = self.folders.clone();
+        let now = tokio::task::spawn_blocking(move || present(&folders)).await.unwrap_or_default();
+        if now.iter().any(|f| !self.here.contains(f)) {
+            // A drive was plugged in again: its watcher ended when it left.
+            self.configure(self.folders.clone(), self.ignored.clone());
+            self.scan_all().await;
+            return;
+        }
+        self.here = now;
+        let linked = self.check_installs().await;
+        if !linked.is_empty() {
+            self.emit(ScanEvent::Finished { report: ScanReport { linked, ..ScanReport::default() } });
+        }
+    }
+
+    // Take games whose files vanished off the PC list and put back those that returned (their titles).
+    // Nothing is deleted: the library entry, its playtime and its link all stay.
+    async fn check_installs(&self) -> Vec<String> {
+        let games = self.games().await;
+        let changed = tokio::task::spawn_blocking(move || {
+            let turned = |v: GameView| {
+                let gone = install_missing(v.install.as_ref()?);
+                (gone != v.install_missing).then_some((v.id, v.title, gone))
+            };
+            games.into_iter().filter_map(turned).collect::<Vec<_>>()
+        })
+        .await
+        .unwrap_or_default();
+        let (mut titles, mut back) = (Vec::new(), Vec::new());
+        for (id, title, gone) in changed {
+            if let Err(e) = self.library.mark_missing(id, gone).await {
+                tracing::warn!(%title, error = %e, "could not update the install state");
+                continue;
+            }
+            tracing::info!(%title, gone, "game files changed on disk");
+            if gone { &mut titles } else { &mut back }.push(title);
+        }
+        if !titles.is_empty() {
+            self.emit(ScanEvent::Removed { titles });
+        }
+        back
     }
 
     async fn scan_all(&mut self) -> ScanReport {
@@ -279,19 +412,25 @@ impl Scanner {
     }
 
     async fn scan(&mut self, folders: Vec<Utf8PathBuf>) -> ScanReport {
-        if self.events.send(ScanEvent::Started).is_err() {
-            tracing::trace!("no scan listeners");
-        }
-        let mut report = ScanReport { scanned: folders.len(), ..ScanReport::default() };
-        let known = self.known_installs().await;
+        self.emit(ScanEvent::Started);
+        let linked = self.check_installs().await;
+        let mut report = ScanReport { scanned: folders.len(), linked, ..ScanReport::default() };
+        let (known, gone): (Vec<GameView>, Vec<GameView>) =
+            self.games().await.into_iter().filter(|v| v.install.is_some()).partition(|v| v.installed);
+        let lives_in =
+            |v: &GameView, fk: &str| v.install.as_ref().is_some_and(|i| install_keys(i).iter().any(|k| within(k, fk)));
         let owned: HashMap<i64, GameId> = self.library.rawg_ids().await.unwrap_or_default().into_iter().collect();
         let ignored: HashSet<String> = self.ignored.iter().map(|p| path_key(p)).collect();
         for folder in folders {
             let fk = path_key(folder.as_str());
-            if ignored.contains(&fk) || known.iter().any(|k| k == &fk || k.starts_with(&format!("{fk}\\"))) {
+            if ignored.contains(&fk) || known.iter().any(|v| lives_in(v, &fk)) {
                 continue;
             }
-            match self.scan_folder(&folder, &owned).await {
+            let found = match gone.iter().find(|v| lives_in(v, &fk)) {
+                Some(g) => self.relink(&folder, g).await,
+                None => self.scan_folder(&folder, &owned).await,
+            };
+            match found {
                 Ok(Some((title, linked))) => {
                     if linked {
                         report.linked.push(title);
@@ -309,27 +448,43 @@ impl Scanner {
             linked = report.linked.len(),
             "game scan finished"
         );
-        if self.events.send(ScanEvent::Finished { report: report.clone() }).is_err() {
-            tracing::trace!("no scan listeners");
-        }
+        self.emit(ScanEvent::Finished { report: report.clone() });
         report
     }
 
-    // Install paths already in the library (launch and detect), as keys.
-    async fn known_installs(&self) -> Vec<String> {
-        let f = GameFilter { installed_only: true, ..GameFilter::default() };
-        let views = self.library.list_games(f, SortOrder::Title).await.unwrap_or_default();
-        let mut out = Vec::new();
-        for v in views {
-            let Some(i) = v.install else { continue };
-            if let LaunchTarget::Exe { path, .. } | LaunchTarget::Shortcut { path } = &i.launch {
-                out.push(path_key(path.as_str()));
+    // The folder of a game whose program vanished: link its new program, if the game is there again.
+    async fn relink(&self, folder: &Utf8Path, game: &GameView) -> Result<Option<(String, bool)>, String> {
+        let Some(LaunchTarget::Exe { path, args, .. }) = game.install.as_ref().map(|i| i.launch.clone()) else {
+            return Ok(None);
+        };
+        let (f, old) = (folder.to_owned(), path);
+        let exe = tokio::task::spawn_blocking(move || {
+            // Only the separate detection program is gone; that choice is the user's to repair.
+            if old.exists() {
+                return None;
             }
-            if let Some(d) = &i.detect_exe {
-                out.push(path_key(d.as_str()));
-            }
-        }
-        out
+            pick_replacement(f.file_name().unwrap_or(""), old.file_name().unwrap_or(""), &collect_exes(&f))
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+        let Some(rel) = exe else { return Ok(None) };
+        let launch = LaunchTarget::Exe { path: folder.join(rel), args, working_dir: None };
+        let install = Install { launch, detect_exe: None };
+        self.library.set_install(game.id, Some(install)).await.map_err(|e| e.to_string())?;
+        tracing::info!(title = %game.title, "linked a reinstalled game again");
+        Ok(Some((game.title.clone(), true)))
+    }
+
+    // The one library game this folder's title names, when it is not installed. A different RAWG id is a
+    // different game (a remake, say), however alike the names are.
+    async fn waiting_game(&self, title: &str, matched: Option<&RawgGame>) -> Option<GameView> {
+        let keys = [match_key(title), matched.map(|m| match_key(&m.name)).unwrap_or_default()];
+        let fits = |v: &GameView| {
+            let k = match_key(&v.title);
+            !v.installed && !k.is_empty() && keys.contains(&k) && (v.rawg_id.is_none() || matched.is_none())
+        };
+        let mut all = self.games().await.into_iter().filter(fits);
+        all.next().filter(|_| all.next().is_none())
     }
 
     // Returns (title, linked_to_existing) when something was added.
@@ -366,15 +521,18 @@ impl Scanner {
         };
         if let Some(m) = &matched {
             if let Some(existing) = owned.get(&m.id) {
-                let has_install =
-                    self.library.get_raw(*existing).await.ok().flatten().is_some_and(|g| g.install.is_some());
-                if has_install {
+                if self.library.get_game(*existing).await.ok().flatten().is_some_and(|g| g.installed) {
                     return Ok(None);
                 }
                 self.library.set_install(*existing, Some(install)).await.map_err(|e| e.to_string())?;
                 tracing::info!(%title, %exe, "linked scanned install to existing library game");
                 return Ok(Some((m.name.clone(), true)));
             }
+        }
+        if let Some(g) = self.waiting_game(&title, matched.as_ref()).await {
+            self.library.set_install(g.id, Some(install)).await.map_err(|e| e.to_string())?;
+            tracing::info!(title = %g.title, %exe, "linked scanned install to the library game of that name");
+            return Ok(Some((g.title, true)));
         }
         let fmt = time::macros::format_description!("[year]-[month]-[day]");
         let draft = match matched {

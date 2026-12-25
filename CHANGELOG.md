@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.1
+
+### Added
+- **Removed games leave My PC Games by themselves.** Delete or uninstall a game and it drops off the list within seconds, also when it goes to the Recycle Bin or its drive is unplugged. It stays in My Library with its playtime, and comes back on its own if you install it again.
+
+### Fixed
+- **Start minimized works again.** Started with Windows, MooDeX now stays in the tray instead of opening its window.
+- **Game folders moved in from the same drive are found.** Before, only copied or installed games were noticed while MooDeX was running.
+- **No duplicates without a connection.** A game found in a folder is linked to the one already in your library by name when it cannot be looked up online.
+
 ## 2.1.0
 
 ### Added

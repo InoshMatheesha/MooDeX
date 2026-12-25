@@ -95,7 +95,8 @@ fn run(dirs: AppDirs) -> anyhow::Result<()> {
         .with_decorations(false)
         .with_inner_size(vec2(1340.0, 820.0))
         .with_min_inner_size(vec2(960.0, 620.0))
-        .with_visible(!quiet);
+        // Started with Windows, the window must not take the keyboard either.
+        .with_active(!quiet);
     if let Some(i) = win::window_icon() {
         v = v.with_icon(i);
     }
@@ -113,7 +114,7 @@ fn run(dirs: AppDirs) -> anyhow::Result<()> {
     let shown = eframe::run_native(
         "MooDeX",
         opt,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, eng, steps, settings, prefs)))),
+        Box::new(move |cc| Ok(Box::new(app::App::new(cc, eng, steps, settings, prefs, quiet)))),
     );
     // Close live play sessions cleanly so the next start needs no recovery.
     if let Err(e) = rt.block_on(library.shutdown()) {

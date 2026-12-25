@@ -45,6 +45,13 @@ pub fn hide() {
     }
 }
 
+// Keep the window off the screen, even while it counts as shown.
+pub fn cloak(on: bool) {
+    if let Some(w) = WINDOW.get() {
+        w.cloak(on);
+    }
+}
+
 pub fn is_shown() -> bool {
     WINDOW.get().is_none_or(|w| w.is_shown())
 }

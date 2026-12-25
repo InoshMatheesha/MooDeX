@@ -429,7 +429,7 @@ impl Actor {
         let stats = store.play_stats_all()?;
         let estimates = store.games_with_estimates()?;
         // 3. Flag installs whose files vanished; nothing is deleted.
-        let missing: HashSet<GameId> = games.values().filter(|g| install_missing(g)).map(|g| g.id).collect();
+        let missing = missing_ids(&games);
         let mut actor = Actor {
             store,
             games,
@@ -538,6 +538,7 @@ impl Actor {
             }
             Cmd::MarkMissing { id, missing } => {
                 let was = self.missing.contains(&id);
+                let missing = missing && self.games.get(&id).is_some_and(|g| g.install.is_some());
                 if missing {
                     self.missing.insert(id);
                 } else {
@@ -626,8 +627,17 @@ impl Actor {
 
     // --- Reads -----------------------------------------------------------
 
+    // A game whose files are gone counts as not installed here; the stored link stays, so it can come back.
     fn rows(&self) -> Vec<(Game, PlayStats)> {
-        self.games.values().map(|g| (g.clone(), self.stats.get(&g.id).copied().unwrap_or_default())).collect()
+        let row = |g: &Game| {
+            let mut g = g.clone();
+            if self.missing.contains(&g.id) {
+                g.install = None;
+            }
+            let p = self.stats.get(&g.id).copied().unwrap_or_default();
+            (g, p)
+        };
+        self.games.values().map(row).collect()
     }
 
     fn list_ids(&self, f: &GameFilter, sort: SortOrder) -> Vec<GameId> {
@@ -997,7 +1007,7 @@ impl Actor {
         self.games = self.store.load_games()?.into_iter().map(|g| (g.id, g)).collect();
         self.stats = self.store.play_stats_all()?;
         self.estimates = self.store.games_with_estimates()?;
-        self.missing = self.games.values().filter(|g| install_missing(g)).map(|g| g.id).collect();
+        self.missing = missing_ids(&self.games);
         self.rebuild_registry();
         Ok(())
     }
@@ -1047,8 +1057,12 @@ impl Actor {
 }
 
 // Does the install point at files that no longer exist?
-fn install_missing(g: &Game) -> bool {
-    let Some(i) = &g.install else { return false };
+fn missing_ids(games: &HashMap<GameId, Game>) -> HashSet<GameId> {
+    games.values().filter(|g| g.install.as_ref().is_some_and(install_missing)).map(|g| g.id).collect()
+}
+
+// Whether the files an install points at are gone from this PC.
+pub(crate) fn install_missing(i: &Install) -> bool {
     let launch_gone = match &i.launch {
         LaunchTarget::Exe { path, .. } | LaunchTarget::Shortcut { path } => !path.exists(),
         LaunchTarget::Uri { .. } => false,

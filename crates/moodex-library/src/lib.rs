@@ -18,7 +18,7 @@ pub use import::{
     plan_from_str, plan_import, ExportDoc, ImportGame, ImportPlan, ImportReport, ImportWarning, ProposedMerge,
 };
 pub use player::{PlayError, PlayOutcome, Player};
-pub use scanner::{game_folder_for, game_folders, ScanEvent, ScanReport, Scanner, ScannerHandle};
+pub use scanner::{game_folder_for, game_folders, Pace, ScanEvent, ScanReport, Scanner, ScannerHandle};
 pub use settings::{Settings, LOOKS};
 pub use tracker::{PlayTracker, TrackerHandle};
 pub use view::{DashboardView, GameView};

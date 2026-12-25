@@ -21,6 +21,7 @@ pub struct GameView {
     pub is_goat: bool,
     pub genres: Vec<String>,
     pub install: Option<Install>,
+    // Linked, and its files are on this PC right now.
     pub installed: bool,
     pub install_missing: bool,
     pub added_at: String,
@@ -69,7 +70,7 @@ impl ViewCtx<'_> {
             is_goat: g.is_goat,
             genres: g.genres.clone(),
             install: g.install.clone(),
-            installed: g.install.is_some(),
+            installed: g.install.is_some() && !missing,
             install_missing: missing,
             added_at: ts(g.added_at),
             updated_at: ts(g.updated_at),

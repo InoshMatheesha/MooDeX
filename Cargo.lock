@@ -3485,7 +3485,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-app"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "anyhow",
  "camino",
@@ -3518,7 +3518,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-core"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "camino",
  "proptest",
@@ -3531,7 +3531,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-images"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "camino",
  "hex",
@@ -3551,7 +3551,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-library"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "camino",
  "moodex-core",
@@ -3572,7 +3572,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-native"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3609,7 +3609,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-rawg"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "moodex-core",
  "reqwest 0.12.28",
@@ -3624,7 +3624,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-store"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "camino",
  "moodex-core",
@@ -3640,7 +3640,7 @@ dependencies = [
 
 [[package]]
 name = "moodex-winproc"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "camino",
  "moodex-core",

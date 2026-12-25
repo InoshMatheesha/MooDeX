@@ -401,7 +401,11 @@ impl App {
             para(ui, &format!("Detects: {d}"), St(12.5, REG, t.ink2));
         }
         if g.install_missing {
-            para(ui, "The linked file is missing. Link it again below.", St(13.0, MED, t.bad));
+            para(
+                ui,
+                "Its files are gone from this PC. Your playtime is kept, and it is linked again if you reinstall it.",
+                St(13.0, MED, t.bad),
+            );
         }
         ui.horizontal(|ui| {
             if btn("Link again").icon("link").small().show(ui, &t).clicked() {

@@ -126,6 +126,23 @@ pub fn pick_main_exe(folder_name: &str, candidates: &[(Utf8PathBuf, u64)]) -> Op
         .map(|(_, p)| p.clone())
 }
 
+// The game's program after its old one vanished from the same folder: the same file elsewhere in it, or one
+// clearly named after the game. Tools left behind by an uninstall must not pass for the game.
+pub fn pick_replacement(folder_name: &str, old_file: &str, candidates: &[(Utf8PathBuf, u64)]) -> Option<Utf8PathBuf> {
+    let same = candidates
+        .iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(old_file)))
+        .min_by_key(|(p, _)| p.components().count());
+    if let Some((p, _)) = same {
+        return Some(p.clone());
+    }
+    let key = match_key(folder_name);
+    pick_main_exe(folder_name, candidates).filter(|p| {
+        let stem = strip_engine_suffix(p.file_stem().unwrap_or(""));
+        similarity(&match_key(stem), &key) >= 0.6
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +194,15 @@ mod tests {
     #[test]
     fn nothing_usable_is_none() {
         assert_eq!(pick_main_exe("X", &[c("setup.exe", 5), (Utf8PathBuf::from("tiny.exe"), 2048)]), None);
+    }
+
+    #[test]
+    fn a_replacement_is_the_same_file_or_named_after_the_game() {
+        let c = |v: &[&str]| v.iter().map(|p| (Utf8PathBuf::from(*p), 5_000_000)).collect::<Vec<_>>();
+        let pick = |v: &[&str]| pick_replacement("Phantom Blade Zero", "PBZ.exe", &c(v)).map(|p| p.to_string());
+        assert_eq!(pick(&["tool.exe", "bin/pbz.exe"]).as_deref(), Some("bin/pbz.exe"));
+        assert_eq!(pick(&["Phantom Blade Zero.exe"]).as_deref(), Some("Phantom Blade Zero.exe"));
+        assert_eq!(pick(&["ModManager.exe"]), None);
     }
 
     #[test]

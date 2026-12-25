@@ -5,6 +5,7 @@
 
 mod canon;
 mod cmdline;
+mod desktop;
 mod handle;
 mod icon;
 mod job;
@@ -14,6 +15,7 @@ mod watch;
 
 pub use canon::{canonicalize, is_process_alive, process_image_path};
 pub use cmdline::build_command_line;
+pub use desktop::{claim_single_copy, set_app_id, Claim, WindowRef};
 pub use handle::OwnedHandle;
 pub use icon::exe_icon_rgba;
 pub use job::JobObject;

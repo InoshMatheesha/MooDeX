@@ -3,7 +3,7 @@ import { api, imgUrl, type DashboardView, type GameView, type Status } from "../
 import { clock, h, icon, I, initials, relativeLabel, STATUS_LABEL } from "../dom";
 import { games } from "../store";
 import { toastError } from "../ui";
-import { navigate } from "../router";
+import { navigate, type View } from "../router";
 import { openGame } from "../dialogs/game";
 import { openGoatPicker } from "../dialogs/goat";
 
@@ -177,9 +177,10 @@ function countUp(el: HTMLElement, ms = 900): void {
   requestAnimationFrame(step);
 }
 
-export function dashboardView(): { el: HTMLElement; dispose: () => void } {
-  // The entrance plays once per visit, never on the live refreshes that follow.
-  let intro = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The entrance plays on the first visit only; coming back to the dashboard is immediate.
+let intro = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function dashboardView(): View {
   const body = h("div", { class: "dash" });
   const el = h("section", { class: "view", "aria-label": "Dashboard" }, h("div", { class: "scroll" }, body));
 
@@ -252,11 +253,12 @@ export function dashboardView(): { el: HTMLElement; dispose: () => void } {
       void load();
     }, 250);
   });
-  void load();
   return {
     el,
+    ready: load(),
     dispose: () => {
       off();
+      window.clearTimeout(t);
       window.clearInterval(timer);
     },
   };

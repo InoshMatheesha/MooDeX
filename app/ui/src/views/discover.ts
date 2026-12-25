@@ -6,11 +6,11 @@ import { debounce, h, icon, I } from "../dom";
 import { VirtualGrid } from "../grid";
 import { toast, toastError } from "../ui";
 import { openDiscoverDetail } from "../dialogs/detail";
-import { navigate } from "../router";
+import { navigate, type View } from "../router";
 
 type Feed = "trending" | "upcoming" | "popular";
 
-export function discoverView(): { el: HTMLElement; dispose: () => void } {
+export function discoverView(): View {
   let feed: Feed = "trending";
   let query = "";
   let page = 0;
@@ -25,6 +25,7 @@ export function discoverView(): { el: HTMLElement; dispose: () => void } {
     minCardWidth: 220,
     gap: 16,
     infoHeight: 86,
+    intro: true,
     render: (key, existing) => {
       const g = items.get(key);
       if (!g) return existing ?? h("article", { class: "card" });
@@ -155,6 +156,7 @@ export function discoverView(): { el: HTMLElement; dispose: () => void } {
   void reset();
   return {
     el,
+    attached: () => grid.attached(),
     dispose: () => {
       unlisten?.();
       grid.destroy();

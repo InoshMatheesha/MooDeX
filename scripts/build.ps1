@@ -1,4 +1,4 @@
-# build.ps1 - Local release build: frontend + MooDeX.exe + NSIS/MSI installers (+ signed updater feed).
+# build.ps1 - Local release build: the native app as MooDeX.exe + NSIS/MSI installers (+ signed updater feed).
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [-NoBundle]
 param([switch]$NoBundle, [string]$CertPath)
 $ErrorActionPreference = "Stop"
@@ -12,7 +12,7 @@ if ($gnu -and (Test-Path $mingw)) { $env:Path = "$mingw;$env:Path" }
 
 $rel = Join-Path $root "target\release"
 # A MooDeX running from the build output folder locks MooDeX.exe and breaks linking/bundling.
-$locked = Get-Process -Name MooDeX -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($rel, [StringComparison]::OrdinalIgnoreCase) }
+$locked = Get-Process -Name MooDeX, MooDeX-native -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($rel, [StringComparison]::OrdinalIgnoreCase) }
 if ($locked) {
     throw "MooDeX is running - quit it from the tray icon (Quit MooDeX), then build again."
 }
@@ -56,8 +56,12 @@ if (Test-Path $CertPath) {
 Push-Location (Join-Path $root "app")
 try {
     if (-not (Test-Path "node_modules")) { npm ci }
-    npx tauri build --no-bundle
-    if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
+    cargo build --release --locked -p moodex-native
+    if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+    # The installers and the updater know the app as MooDeX.exe; Tauri only packages it.
+    Copy-Item (Join-Path $rel "MooDeX-native.exe") $exe -Force
+    # Left by builds of the earlier app, which needed it; the packager would pick it up again.
+    Remove-Item (Join-Path $rel "WebView2Loader.dll") -ErrorAction SilentlyContinue
 
     # GNU embeds DWARF in the exe; archive it as MooDeX.debug, never ship it.
     if ($gnu) {

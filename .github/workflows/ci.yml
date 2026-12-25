@@ -60,4 +60,4 @@ jobs:
         run: ./scripts/repo-hygiene.ps1
 
       - name: build
-        run: cargo build --release --locked -p moodex-app
+        run: cargo build --release --locked -p moodex-native -p moodex-app

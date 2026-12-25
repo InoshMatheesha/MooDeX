@@ -349,16 +349,16 @@ img { display: block; max-width: 100%; }
   position: absolute; top: 0; left: 0; width: var(--card-w); height: var(--card-h);
   display: flex; flex-direction: column; border-radius: var(--r); background: var(--surface);
   border: 1px solid var(--line); overflow: hidden; cursor: pointer; text-align: left;
-  transition: transform 0.2s var(--ease), opacity 0.2s var(--ease);
-  will-change: transform;
+  contain: layout paint style;
 }
 .card:hover { border-color: var(--line-2); }
 .card:hover .cover img { transform: scale(1.04); }
 .cover { position: relative; aspect-ratio: 16 / 9; background: var(--surface-3); overflow: hidden; flex: none; }
-.cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s var(--ease), transform 0.35s var(--ease); }
+.cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.15s var(--ease), transform 0.35s var(--ease); }
 .cover img.loaded { opacity: 1; }
 .cover .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-.skeleton::before {
+/* Moves only while a cover is loading: an endless animation per waiting card kept the GPU busy. */
+.skeleton.loading::before {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(100deg, transparent 20%, var(--shimmer) 50%, transparent 80%);
   animation: shimmer 1.4s infinite linear; transform: translateX(-100%);
@@ -367,7 +367,7 @@ img { display: block; max-width: 100%; }
 .badges { position: absolute; left: 8px; top: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .badge {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px;
-  font-size: 11.5px; font-weight: 600; background: rgba(8, 8, 10, 0.78); color: #f2f2f4; backdrop-filter: blur(6px);
+  font-size: 11.5px; font-weight: 600; background: rgba(8, 8, 10, 0.84); color: #f2f2f4;
 }
 .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .badge.playing { color: #4ade80; }
@@ -761,15 +761,15 @@ dialog.modal[open] { animation: pop 0.16s var(--ease); }
 /* Page changes: View Transitions API, directional with the sidebar */
 .main { view-transition-name: page; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition-group(page) { animation-duration: 0.32s; }
-::view-transition-old(page) { animation: page-out 0.16s var(--ease-out) both; }
-::view-transition-new(page) { animation: page-in 0.34s var(--ease-out) 0.04s both; }
+::view-transition-group(page) { animation-duration: 0.18s; }
+::view-transition-old(page) { animation: page-out 0.09s var(--ease-out) both; }
+::view-transition-new(page) { animation: page-in 0.18s var(--ease-out) both; }
 :root[data-nav-dir="up"] { --page-dir: -1; }
 :root { --page-dir: 1; }
 @keyframes page-out { to { opacity: 0; transform: translateY(calc(var(--page-dir) * -8px)); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(calc(var(--page-dir) * 14px)); } }
 /* Fallback when View Transitions are unavailable */
-.main.page-enter > .view { animation: page-in 0.34s var(--ease-out) both; }
+.main.page-enter > .view { animation: page-in 0.18s var(--ease-out) both; }
 
 /* Buttons: a subtle press, never a bounce */
 .btn, .chip, .seg button, .status-card, .about-link, .mini, .now-item, .pod, .goat-card {
@@ -785,7 +785,7 @@ dialog.modal[open] { animation: pop 0.16s var(--ease); }
 .toggle i::after { transition: transform 0.3s var(--ease-spring); }
 
 /* Cards: first screen fades in with a short stagger; hover lifts without fighting grid transforms */
-.card { transition: transform 0.2s var(--ease-out), translate 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), border-color 0.2s; }
+.card { transition: translate 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), border-color 0.2s; }
 .card:hover { translate: 0 -3px; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9); }
 .card-in { animation: card-in 0.5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 28ms); }
 @keyframes card-in { from { opacity: 0; translate: 0 12px; } }

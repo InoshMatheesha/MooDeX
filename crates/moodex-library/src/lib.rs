@@ -19,7 +19,7 @@ pub use import::{
 };
 pub use player::{PlayError, PlayOutcome, Player};
 pub use scanner::{game_folder_for, game_folders, ScanEvent, ScanReport, Scanner, ScannerHandle};
-pub use settings::Settings;
+pub use settings::{Settings, LOOKS};
 pub use tracker::{PlayTracker, TrackerHandle};
 pub use view::{DashboardView, GameView};
 

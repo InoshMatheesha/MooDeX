@@ -12,7 +12,7 @@ A fast, private game library for Windows. Keep every PC game in one list, track 
 [![Latest release](https://img.shields.io/github/v/release/InoshMatheesha/MooDeX?style=flat-square&label=release&color=6d5dfc)](https://github.com/InoshMatheesha/MooDeX/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/InoshMatheesha/MooDeX/total?style=flat-square&color=3b82f6)](https://github.com/InoshMatheesha/MooDeX/releases)
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-18181b?style=flat-square&logo=windows&logoColor=white)](#install)
-[![Built with Rust and Tauri](https://img.shields.io/badge/Rust-Tauri%202-18181b?style=flat-square&logo=rust&logoColor=white)](#build-from-source)
+[![Built with Rust](https://img.shields.io/badge/Rust-native-18181b?style=flat-square&logo=rust&logoColor=white)](#build-from-source)
 
 <br>
 
@@ -65,7 +65,7 @@ A fast, private game library for Windows. Keep every PC game in one list, track 
 | **Auto-detect** | Watch your game folders. Installers, redistributables and crash reporters are skipped. Games you remove are not re-added. |
 | **Dashboard** | Status counts, total hours, your G.O.A.T. game, a most-played podium and a live "Playing now" panel. |
 | **Discover** | Browse Trending, Upcoming and Popular games, or search 800k+ games from the RAWG catalogue. Results are cached, so Discover still works offline. |
-| **Updates** | Check for updates in Settings. Each download is signature-verified before it installs. |
+| **Updates** | Check for updates in Settings, or let MooDeX check quietly at startup. |
 | **Moving from v1** | Import your MooDeX 1 library with its playtime. You review everything first, and nothing is merged silently. |
 
 ## How playtime is measured
@@ -115,19 +115,17 @@ gantt
 2. Run it. It installs for your user account only, so there is no admin prompt.
 3. Optional: in **Settings > Auto-detect games**, add the folders your games install into.
 
-**Requirements:**
-- Windows 10 or 11, 64-bit.
-- The Microsoft Edge WebView2 Runtime. It ships with Windows 11 and is on most Windows 10 PCs; if it's missing, the installer downloads it.
+**Requirements:** Windows 10 or 11, 64-bit, with working graphics drivers (OpenGL 2.0 or later).
 
 > [!NOTE]
 > **About the "Windows protected your PC" warning:** releases are Authenticode-signed and timestamped, but with the project's own certificate rather than one from a public certificate authority, so SmartScreen doesn't recognise the publisher yet. Choose **More info**, then **Run anyway**. Every release publishes its SHA-256 checksums (`SHA256SUMS.txt`); see [CODE_SIGNING.md](CODE_SIGNING.md) for how to verify a download.
 
 ## Updates
 
-MooDeX updates itself from GitHub Releases:
-
 1. Open **Settings > Updates** and click **Check for updates**.
-2. If a newer version is out, click **Download & install**. The package's signature is verified against a key built into the app, then it installs and restarts.
+2. If a newer version is out, open its download page from there and run the new installer. Your library stays as it is.
+
+Versions 2.0.4 to 2.0.11 update themselves: click **Download & install** in the same place.
 
 MooDeX can also check quietly at startup; you can turn that off in the same section.
 
@@ -216,8 +214,7 @@ cargo test --workspace
 
 ```mermaid
 flowchart LR
-    UI["WebView2 UI<br/><sub>TypeScript, virtualized grid</sub>"] -- commands --> CMD["Tauri command layer"]
-    CMD -- messages --> ACTOR["Library actor<br/><sub>the only owner of state</sub>"]
+    UI["Native UI<br/><sub>Rust, egui on OpenGL</sub>"] -- messages --> ACTOR["Library actor<br/><sub>the only owner of state</sub>"]
     ACTOR -- events --> UI
     ACTOR --> DB[("SQLite<br/><sub>WAL + daily backups</sub>")]
     ACTOR --> RAWG["RAWG client<br/><sub>cache + rate limit</sub>"]
@@ -233,7 +230,8 @@ flowchart LR
 | `moodex-winproc` | Job objects, WMI process events and launching. The only crate that uses `unsafe`. |
 | `moodex-rawg` | RAWG client with stale-while-revalidate caching. |
 | `moodex-images` | Two-tier cover cache and WebP thumbnails. |
-| `app/` | Tauri shell, IPC commands and the TypeScript UI. |
+| `app/native` | The app: window, pages, animation and tray. |
+| `app/src-tauri`, `app/ui` | The earlier app (up to 2.0.11) and the installer settings, which the native app still uses. |
 | `site/` | The website at [getmoodex.vercel.app](https://getmoodex.vercel.app). |
 
 <details>

@@ -4,11 +4,11 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { api, imgUrl, type ScanEvent, type UpdateInfo } from "./api";
 import { clock, h, icon, I, relativeLabel } from "./dom";
-import { setMount, type Route } from "./router";
+import { setMount, type Route, type View } from "./router";
 import { games, startStore } from "./store";
 import { toast, toastError } from "./ui";
 import { dashboardView } from "./views/dashboard";
-import { libraryView } from "./views/library";
+import { libraryView, warmLibrary } from "./views/library";
 import { discoverView } from "./views/discover";
 import { settingsView } from "./views/settings";
 import { openGame } from "./dialogs/game";
@@ -46,7 +46,7 @@ function boot(): void {
   );
   document.body.replaceChildren(h("div", { class: "app" }, side, main));
 
-  let current: { el: HTMLElement; dispose: () => void } | null = null;
+  let current: View | null = null;
   const buttons = new Map<Route, HTMLButtonElement>();
   for (const [route, label, path] of NAV) {
     const b = h("button", { "aria-current": "false" }, icon(path), h("span", {}, label)) as HTMLButtonElement;
@@ -71,17 +71,26 @@ function boot(): void {
   let currentRoute: Route | null = null;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  function swap(route: Route): void {
-    current?.dispose();
-    const v =
+  function create(route: Route): View {
+    return (
       route === "dashboard" ? dashboardView() :
       route === "library" ? libraryView("library") :
       route === "pc" ? libraryView("pc") :
       route === "discover" ? discoverView() :
-      settingsView();
+      settingsView()
+    );
+  }
+
+  function swap(v: View): void {
+    current?.dispose();
     current = v;
     main.replaceChildren(v.el);
+    v.attached?.();
   }
+
+  // Local data takes a few ms: wait for it so a page never slides in empty, but never hold a click for long.
+  const MAX_WAIT_MS = 120;
+  let navigation = 0;
 
   // Page changes travel in the direction of the sidebar: down the list rises, up the list falls.
   function mount(route: Route): void {
@@ -93,21 +102,36 @@ function boot(): void {
     buttons.forEach((b, r) => b.setAttribute("aria-current", r === route ? "page" : "false"));
     moveIndicator(route, first);
     document.documentElement.dataset.navDir = to >= from ? "down" : "up";
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (!first && !reduceMotion.matches && typeof doc.startViewTransition === "function") {
-      doc.startViewTransition(() => swap(route));
+    const v = create(route);
+    const nav = ++navigation;
+    if (first || !v.ready) {
+      show(v, first);
     } else {
-      swap(route);
-      if (!first && !reduceMotion.matches) {
-        main.classList.remove("page-enter");
-        void main.offsetWidth;
-        main.classList.add("page-enter");
-      }
+      const timeout = new Promise<void>((done) => window.setTimeout(done, MAX_WAIT_MS));
+      void Promise.race([v.ready, timeout]).then(() => {
+        // Another tab was clicked meanwhile: that page wins, this one never shows.
+        if (nav === navigation) show(v, false);
+        else v.dispose();
+      });
     }
     try {
       sessionStorage.setItem("moodex.route", route);
     } catch {
       // Route memory is a convenience only.
+    }
+  }
+
+  function show(v: View, first: boolean): void {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (!first && !reduceMotion.matches && typeof doc.startViewTransition === "function") {
+      doc.startViewTransition(() => swap(v));
+    } else {
+      swap(v);
+      if (!first && !reduceMotion.matches) {
+        main.classList.remove("page-enter");
+        void main.offsetWidth;
+        main.classList.add("page-enter");
+      }
     }
   }
   window.addEventListener("resize", () => currentRoute && moveIndicator(currentRoute, true));
@@ -172,6 +196,8 @@ function boot(): void {
   }
   mount(start);
   void loadLastPlayed();
+  // After the first page and its entrance have settled.
+  window.setTimeout(() => void warmLibrary(), 1200);
   void getVersion().then((v) => (foot.textContent = `MooDeX ${v}`)).catch(() => {});
 }
 

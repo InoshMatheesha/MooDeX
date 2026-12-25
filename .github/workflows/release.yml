@@ -63,7 +63,9 @@ jobs:
           npm ci
           $sign = 'sign code trusted-signing "%1" --trusted-signing-endpoint $env:SIGNING_ENDPOINT --trusted-signing-account $env:SIGNING_ACCOUNT --trusted-signing-certificate-profile $env:SIGNING_PROFILE --timestamp-url http://timestamp.acs.microsoft.com'
           $conf = @{ bundle = @{ createUpdaterArtifacts = $true; windows = @{ signCommand = $sign } } } | ConvertTo-Json -Depth 5 -Compress
-          npx tauri build --config $conf
+          cargo build --release --locked -p moodex-native
+          Copy-Item ../target/release/MooDeX-native.exe ../target/release/MooDeX.exe -Force
+          npx tauri bundle --config $conf
 
       - name: SBOM
         run: cargo cyclonedx --format json --override-filename moodex-sbom
@@ -91,6 +93,6 @@ jobs:
             target/release/bundle/nsis/*.sig
             target/release/bundle/msi/*.msi
             target/release/bundle/msi/*.sig
-            target/release/MooDeX.pdb
+            target/release/MooDeX_native.pdb
             moodex-sbom.json
             SHA256SUMS.txt

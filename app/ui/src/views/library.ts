@@ -1,8 +1,9 @@
 // library.ts - My Library and My PC Games: one view, two filters ("PC Games" is a filter).
 import { api, type GameFilter, type GameId, type SortOrder, type Status } from "../api";
-import { gameCard, type PlayFn } from "../cards";
+import { gameCard, warmCover, type PlayFn } from "../cards";
 import { debounce, h, icon, I, STATUS_LABEL } from "../dom";
 import { VirtualGrid } from "../grid";
+import type { View } from "../router";
 import { games } from "../store";
 import { toast, toastError } from "../ui";
 import { openGame } from "../dialogs/game";
@@ -18,16 +19,40 @@ const SORTS: [SortOrder, string][] = [
   ["release_date", "Release date"],
 ];
 
-export function libraryView(mode: "library" | "pc"): { el: HTMLElement; dispose: () => void } {
-  const pc = mode === "pc";
-  const pref = `moodex.view.${mode}`;
-  let saved: { status: Status | null; sort: SortOrder } = { status: null, sort: pc ? "last_played" : "title" };
+type Mode = "library" | "pc";
+interface Prefs {
+  status: Status | null;
+  sort: SortOrder;
+}
+
+function loadPrefs(mode: Mode): Prefs {
+  const defaults: Prefs = { status: null, sort: mode === "pc" ? "last_played" : "title" };
   try {
-    const raw = localStorage.getItem(pref);
-    if (raw) saved = { ...saved, ...JSON.parse(raw) };
+    const raw = localStorage.getItem(`moodex.view.${mode}`);
+    if (raw) return { ...defaults, ...JSON.parse(raw) };
   } catch {
     // Per-viewer convenience only; defaults are fine.
   }
+  return defaults;
+}
+
+// Fetch the library and its first screen of covers in the background, so the first visit is instant too.
+const WARM_COVERS = 32;
+export async function warmLibrary(): Promise<void> {
+  try {
+    const { status, sort } = loadPrefs("library");
+    const ids = await api.listIds({ status, installed_only: false, query: null }, sort);
+    await games.ensure(ids);
+    await Promise.all(ids.slice(0, WARM_COVERS).map((id) => warmCover(games.get(id)?.cover_key ?? null)));
+  } catch {
+    // Only a head start; the view loads its own data and reports errors.
+  }
+}
+
+export function libraryView(mode: Mode): View {
+  const pc = mode === "pc";
+  const pref = `moodex.view.${mode}`;
+  const saved = loadPrefs(mode);
   let status: Status | null = saved.status;
   let sort: SortOrder = saved.sort;
   let query = "";
@@ -151,17 +176,25 @@ export function libraryView(mode: "library" | "pc"): { el: HTMLElement; dispose:
 
   // Keyed updates: re-query order (cheap ids), then patch only the changed cards.
   const resync = debounce(() => void reload(), 60);
+  // The duplicate check compares every pair of titles: keep it away from page changes and bursts.
+  let dupTimer: number | undefined;
+  const queueDuplicates = () => {
+    window.clearTimeout(dupTimer);
+    dupTimer = window.setTimeout(() => void checkDuplicates(), 600);
+  };
   const offChange = games.onChange((changed) => {
     grid.patch(changed);
     resync();
-    void checkDuplicates();
+    queueDuplicates();
   });
 
-  void reload();
-  void checkDuplicates();
+  queueDuplicates();
   return {
     el,
+    ready: reload(),
+    attached: () => grid.attached(),
     dispose: () => {
+      window.clearTimeout(dupTimer);
       offChange();
       grid.destroy();
     },

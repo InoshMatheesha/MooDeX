@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+- **A new MooDeX, drawn in Rust.** The whole app is now native: no browser runs inside it and WebView2 is no longer needed. Your library, playtime, covers and settings carry over as they are.
+- **Marquee, a cinematic look.** Your last game fills the top of the dashboard and your G.O.A.T. gets its own stage. Prefer the earlier look? Choose Original in Settings > Appearance.
+- **One search for everything.** Press Ctrl+K on any page. The bar filters My Library, My PC Games and Discover directly, and opens a quick finder on the Dashboard and in Settings.
+- **New Add game window.** Search online, pick a game's program from this PC, or type it in by hand, with a preview before you add it.
+
+### Changed
+- **The dashboard fits one window.** Everything is visible at once, with no scrolling.
+- **Updates open the download page.** MooDeX still tells you when a new version is out; you now download its installer from GitHub.
+
 ## 2.0.11
 
 ### Changed

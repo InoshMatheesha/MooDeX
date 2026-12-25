@@ -4,6 +4,8 @@
 ; library (v2\) and files of other apps, so only the three files our installer put there are
 ; removed, and only shortcuts that point at the old exe are deleted.
 !macro NSIS_HOOK_POSTINSTALL
+  ; Up to 2.0.11 the app needed this file; the native app does not.
+  Delete "$INSTDIR\WebView2Loader.dll"
   ; This installer runs per machine; the old install lives in the signed-in user's profile.
   SetShellVarContext current
   StrCpy $R8 "$LOCALAPPDATA\${PRODUCTNAME}"

@@ -25,10 +25,17 @@ pub struct Settings {
     pub auto_update_check: bool,
     // UI colour theme; see THEMES.
     pub theme: String,
+    // Overall design of the app; see LOOKS.
+    pub look: String,
+    // Page, card and showcase motion.
+    pub animations: bool,
 }
 
 // Accepted values for the theme setting ("system" follows Windows light/dark).
 pub const THEMES: [&str; 6] = ["classic", "dark", "black", "grey", "light", "system"];
+
+// "marquee" is the cinematic design, "original" the sidebar design MooDeX started with.
+pub const LOOKS: [&str; 2] = ["marquee", "original"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -47,6 +54,8 @@ impl Default for Settings {
             scan_ignored: Vec::new(),
             auto_update_check: true,
             theme: "classic".into(),
+            look: "marquee".into(),
+            animations: true,
         }
     }
 }
@@ -125,6 +134,14 @@ impl Settings {
             "backup_retention_days" => self.backup_retention_days = as_range(key, v, 1, 90)? as u32,
             "v1_import_done" => self.v1_import_done = as_bool(key, v)?,
             "auto_update_check" => self.auto_update_check = as_bool(key, v)?,
+            "animations" => self.animations = as_bool(key, v)?,
+            "look" => {
+                let l = v.as_str().unwrap_or_default();
+                if !LOOKS.contains(&l) {
+                    return Err(LibraryError::Invalid(format!("look must be one of {}", LOOKS.join(", "))));
+                }
+                self.look = l.to_string();
+            }
             "scan_folders" => self.scan_folders = as_paths(key, v, 32)?,
             "scan_ignored" => self.scan_ignored = as_paths(key, v, 5000)?,
             "theme" => {
@@ -198,6 +215,11 @@ mod tests {
         assert!(s.apply("theme", &json!("neon")).is_err());
         assert!(s.apply("theme", &json!(3)).is_err());
         assert_eq!(s.theme, "light");
+        assert_eq!(s.look, "marquee");
+        assert_eq!(s.apply("look", &json!("original")).unwrap(), json!("original"));
+        assert!(s.apply("look", &json!("other")).is_err());
+        assert_eq!(s.look, "original");
+        assert_eq!(s.apply("animations", &json!(false)).unwrap(), json!(false));
         let f = s.apply("scan_folders", &json!(["D:/Games/", " d:/games ", "E:/SteamLibrary"])).unwrap();
         assert_eq!(f, json!(["D:/Games", "E:/SteamLibrary"]));
         assert!(s.apply("scan_folders", &json!(["relative/path"])).is_err());

@@ -11,6 +11,8 @@ export interface GridOptions {
   render: (key: string, existing?: HTMLElement) => HTMLElement;
   onActivate?: (key: string) => void;
   onEndReached?: () => void;
+  // Fade the first screen of cards in; for lists that arrive after the page is already on screen.
+  intro?: boolean;
 }
 
 export class VirtualGrid {
@@ -40,7 +42,11 @@ export class VirtualGrid {
           if (!en.isIntersecting) continue;
           const img = en.target as HTMLImageElement;
           const src = img.dataset.src;
-          if (src && img.getAttribute("src") !== src) img.src = src;
+          if (src && img.getAttribute("src") !== src) {
+            // Only covers that are really loading shimmer; idle off-screen cards cost nothing.
+            img.parentElement?.classList.add("loading");
+            img.src = src;
+          }
           this.io.unobserve(img);
         }
       },
@@ -50,7 +56,7 @@ export class VirtualGrid {
       count: 0,
       getScrollElement: () => this.host,
       estimateSize: () => this.rowH,
-      overscan: 3,
+      overscan: 2,
       paddingStart: 0,
       observeElementRect,
       observeElementOffset,
@@ -73,7 +79,7 @@ export class VirtualGrid {
   }
 
   setKeys(keys: string[]): void {
-    if (this.keys.length === 0 && keys.length > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (this.opts.intro && this.keys.length === 0 && keys.length > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this.introUntil = performance.now() + 600;
       this.introCount = 0;
     }
@@ -100,6 +106,11 @@ export class VirtualGrid {
     return this.keys.length;
   }
 
+  // The view just entered the page: lay out now, so its first frame already has cards.
+  attached(): void {
+    this.layout();
+  }
+
   destroy(): void {
     this.cleanup();
     this.ro.disconnect();
@@ -108,6 +119,8 @@ export class VirtualGrid {
   }
 
   private layout(): void {
+    // No size to measure until the view is in the page.
+    if (!this.host.isConnected) return;
     const style = getComputedStyle(this.host);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const width = Math.max(0, this.host.clientWidth - padX);

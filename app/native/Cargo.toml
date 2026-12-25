@@ -1,0 +1,52 @@
+[package]
+name = "moodex-native"
+description = "MooDeX - game library manager, drawn natively in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "MooDeX-native"
+path = "src/main.rs"
+
+[features]
+# Development only: draws every screen from a script and saves pictures and frame times.
+tour = []
+
+[dependencies]
+moodex-core.workspace = true
+moodex-store.workspace = true
+moodex-rawg.workspace = true
+moodex-images.workspace = true
+moodex-winproc.workspace = true
+moodex-library.workspace = true
+anyhow.workspace = true
+camino.workspace = true
+image.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time = { workspace = true, features = ["local-offset"] }
+webp.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+eframe = { version = "0.37", default-features = false, features = ["glow", "clipboard", "accesskit", "system_fonts"] }
+egui = "0.37"
+resvg = { version = "0.45", default-features = false }
+rfd = "0.15"
+tray-icon = "0.21"
+open = "5"
+raw-window-handle = "0.6"
+keyring = { version = "3", features = ["windows-native"] }
+windows-registry = "0.6"
+
+[build-dependencies]
+winresource = "0.1"
+
+[lints]
+workspace = true

@@ -2,19 +2,54 @@
 import { imgUrl, type DiscoverGame, type GameView } from "./api";
 import { h, icon, I, initials, STATUS_LABEL, stars } from "./dom";
 
+// Covers that already loaded, by URL, least recently used first. Coming back to a page or scrolling
+// back up reuses the element, so the cover shows at once instead of loading and fading in again.
+const loadedCovers = new Map<string, HTMLImageElement>();
+const MAX_LOADED_COVERS = 240;
+
+function rememberCover(src: string, img: HTMLImageElement): void {
+  loadedCovers.delete(src);
+  loadedCovers.set(src, img);
+  if (loadedCovers.size > MAX_LOADED_COVERS) {
+    const oldest = loadedCovers.keys().next().value;
+    if (oldest !== undefined) loadedCovers.delete(oldest);
+  }
+}
+
+// Load a cover before its card exists, so the card can show it straight away.
+export async function warmCover(key: string | null): Promise<void> {
+  const src = imgUrl(key, "thumb");
+  if (!src || loadedCovers.has(src)) return;
+  const img = h("img", { alt: "", decoding: "async", draggable: "false", class: "loaded" });
+  img.dataset.src = src;
+  img.src = src;
+  try {
+    await img.decode();
+    if (!loadedCovers.has(src)) rememberCover(src, img);
+  } catch {
+    // The card asks again and shows its placeholder if the cover is really missing.
+  }
+}
+
 // Cover with skeleton; the image is attached lazily via data-src.
 function coverEl(key: string | null, title: string, observe: (img: HTMLImageElement) => void): HTMLElement {
   const cover = h("div", { class: "cover skeleton" });
   const src = imgUrl(key, "thumb");
-  if (src) {
+  const ready = src ? loadedCovers.get(src) : undefined;
+  if (src && ready && !ready.isConnected) {
+    rememberCover(src, ready);
+    cover.classList.remove("skeleton");
+    cover.append(ready);
+  } else if (src) {
     const img = h("img", { alt: "", decoding: "async", draggable: "false" });
     img.dataset.src = src;
     img.addEventListener("load", () => {
       img.classList.add("loaded");
-      cover.classList.remove("skeleton");
+      cover.classList.remove("skeleton", "loading");
+      rememberCover(src, img);
     });
     img.addEventListener("error", () => {
-      cover.classList.remove("skeleton");
+      cover.classList.remove("skeleton", "loading");
       img.remove();
       cover.prepend(h("div", { class: "ph" }, initials(title)));
     });
@@ -73,10 +108,6 @@ export function gameCard(g: GameView, observe: (img: HTMLImageElement) => void, 
   const s = sig(g) + (onPlay ? "|p" : "");
   if (existing && existing.dataset.sig === s) return existing;
   const label = `${g.title}, ${STATUS_LABEL[g.status]}, ${g.playtime} played`;
-  const cover = coverEl(g.cover_key, g.title, observe);
-  cover.append(badgesFor(g));
-  const play = playButton(g, onPlay);
-  if (play) cover.append(play);
   const info = h(
     "div",
     { class: "info" },
@@ -93,6 +124,10 @@ export function gameCard(g: GameView, observe: (img: HTMLImageElement) => void, 
     if (p2) oldCover?.append(p2);
     existing.querySelector(".info")?.replaceWith(info);
   } else {
+    const cover = coverEl(g.cover_key, g.title, observe);
+    cover.append(badgesFor(g));
+    const play = playButton(g, onPlay);
+    if (play) cover.append(play);
     el.replaceChildren(cover, info);
   }
   el.dataset.sig = s;

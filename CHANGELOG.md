@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2
+
+### Fixed
+- **No RivaTuner overlay on MooDeX.** The CPU, GPU and FPS readout from RivaTuner or MSI Afterburner no longer covers the MooDeX window. It still shows in your games.
+
 ## 2.1.1
 
 ### Added

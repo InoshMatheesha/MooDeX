@@ -48,6 +48,14 @@ const EVENT: &str = "MooDeX-native-show";
 // The name the earlier app's single-copy check holds; the two must not track one library together.
 const EARLIER: &str = "io.moodex.app-sim";
 
+// Exported as 0, this tells RivaTuner Statistics Server (MSI Afterburner) not to draw its overlay on MooDeX.
+// Not the environment variable of the same name: games started from here would inherit it and lose theirs.
+#[allow(unsafe_code)] // only for the fixed name; nothing else in the program uses it
+#[no_mangle]
+#[used]
+#[allow(non_upper_case_globals)]
+pub static RTSSHooksCompatibility: u32 = 0;
+
 fn main() {
     #[cfg(feature = "tour")]
     if !tour::allowed() {

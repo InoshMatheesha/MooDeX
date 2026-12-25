@@ -16,6 +16,11 @@ fn main() {
     println!("cargo:rerun-if-changed=../src-tauri/moodex.manifest");
     #[cfg(windows)]
     {
+        // Lets RivaTuner find the opt-out in main.rs, which it looks up by name in the exe.
+        let def = format!("{}/exports.def", env!("CARGO_MANIFEST_DIR"));
+        let msvc = std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc");
+        println!("cargo:rustc-link-arg-bins={}{def}", if msvc { "/DEF:" } else { "" });
+        println!("cargo:rerun-if-changed=exports.def");
         let mut r = winresource::WindowsResource::new();
         r.set_icon("../src-tauri/icons/icon.ico")
             .set_manifest_file("../src-tauri/moodex.manifest")

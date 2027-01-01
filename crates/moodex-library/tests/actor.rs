@@ -317,3 +317,64 @@ async fn installs_feed_the_detect_registry() {
     };
     assert!(lib.set_install(h, Some(bad)).await.is_err());
 }
+
+fn exe_at(path: &str) -> Option<moodex_core::Install> {
+    let launch = moodex_core::LaunchTarget::Exe { path: path.into(), args: vec![], working_dir: None };
+    Some(moodex_core::Install { launch, detect_exe: None })
+}
+
+#[tokio::test]
+async fn adding_a_program_links_the_game_the_library_already_has() {
+    let e = env();
+    let lib = spawn(&e).await;
+    let (one, two) = (e.root.join("one.exe"), e.root.join("two.exe"));
+    std::fs::write(&one, b"x").unwrap();
+    std::fs::write(&two, b"x").unwrap();
+    let have = GameDraft { rawg_id: Some(6), status: Status::Completed, notes: "mine".into(), ..draft("GTA VI") };
+    let id = lib.add_game(have).await.unwrap();
+    let pc = |p: &Utf8PathBuf| GameDraft {
+        rawg_id: Some(6),
+        status: Status::Playing,
+        install: exe_at(p.as_str()),
+        ..draft("Grand Theft Auto VI")
+    };
+
+    let r = lib.add_installed(pc(&one)).await.unwrap();
+    assert!(r.linked && r.id == id && r.title == "GTA VI");
+    let v = lib.get_game(id).await.unwrap().unwrap();
+    assert!(v.installed && v.status == Status::Completed && v.notes == "mine");
+
+    // The same program again keeps its launch options; another one takes over.
+    let mut i = lib.get_raw(id).await.unwrap().unwrap().install.unwrap();
+    if let moodex_core::LaunchTarget::Exe { args, .. } = &mut i.launch {
+        args.push("-windowed".into());
+    }
+    lib.set_install(id, Some(i.clone())).await.unwrap();
+    assert!(lib.add_installed(pc(&one)).await.unwrap().linked);
+    assert_eq!(lib.get_raw(id).await.unwrap().unwrap().install, Some(i.clone()));
+    assert!(lib.add_installed(pc(&two)).await.unwrap().linked);
+    assert_ne!(lib.get_raw(id).await.unwrap().unwrap().install, Some(i));
+    assert_eq!(lib.list_ids(GameFilter::default(), SortOrder::Title).await.unwrap(), vec![id]);
+
+    // A program that belongs to another game is still refused.
+    let other = GameDraft { rawg_id: Some(7), install: exe_at(two.as_str()), ..draft("Other") };
+    assert!(lib.add_installed(other).await.is_err());
+}
+
+#[tokio::test]
+async fn a_game_typed_in_by_hand_takes_the_program_and_the_match() {
+    let e = env();
+    let lib = spawn(&e).await;
+    let p = e.root.join("hades.exe");
+    std::fs::write(&p, b"x").unwrap();
+    let id = lib.add_game(draft("Hades")).await.unwrap();
+    let pc =
+        GameDraft { rawg_id: Some(9), genres: vec!["Action".into()], install: exe_at(p.as_str()), ..draft("Hades") };
+    assert!(lib.add_installed(pc).await.unwrap().linked);
+    let v = lib.get_game(id).await.unwrap().unwrap();
+    assert!(v.installed && v.rawg_id == Some(9) && v.genres == ["Action"]);
+
+    // A game the library does not have is added as before.
+    let n = lib.add_installed(draft("Celeste")).await.unwrap();
+    assert!(!n.linked && n.id != id && n.title == "Celeste");
+}

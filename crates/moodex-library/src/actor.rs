@@ -10,6 +10,7 @@ use moodex_core::paths::DetectRegistry;
 use moodex_core::query::filter_and_sort;
 use moodex_core::session::{heartbeat_action, is_noise, recover_orphan_session, span_minutes, HeartbeatAction};
 use moodex_core::stats::dashboard_stats;
+use moodex_core::text::match_key;
 use moodex_core::{
     ContentHash, CoverRef, DuplicateCandidate, Game, GameDraft, GameFilter, GameId, GamePatch, Install, LaunchTarget,
     OpenSession, PlayStats, SessionRecord, SessionSource, SortOrder,
@@ -260,6 +261,61 @@ impl LibraryHandle {
         Ok(id)
     }
 
+    // Add a game with its program. A game the library already has gets the program instead of a second entry,
+    // and keeps its status, rating, notes and playtime.
+    pub async fn add_installed(&self, mut draft: GameDraft) -> Result<Installed, LibraryError> {
+        let by_rawg = match draft.rawg_id {
+            Some(r) => self.rawg_ids().await?.into_iter().find(|(x, _)| *x == r).map(|(_, id)| id),
+            None => None,
+        };
+        let have = match by_rawg {
+            Some(id) => Some(id),
+            None => self.waiting_game(&[&draft.title], draft.rawg_id.is_some()).await?.map(|g| g.id),
+        };
+        let game = match have {
+            Some(id) => self.get_raw(id).await?,
+            None => None,
+        };
+        let Some(game) = game else {
+            let title = draft.title.trim().to_string();
+            return Ok(Installed { id: self.add_game(draft).await?, title, linked: false });
+        };
+        if let Some(i) = draft.install.take() {
+            let (i, missing) = canonical_install(i).await?;
+            // Picking the program it already has must not drop its launch options.
+            let same = matches!(
+                (&i.launch, game.install.as_ref().map(|g| &g.launch)),
+                (LaunchTarget::Exe { path: a, .. }, Some(LaunchTarget::Exe { path: b, .. })) if a == b
+            );
+            if !same {
+                let id = game.id;
+                self.call(|reply| Cmd::SetInstall { id, install: Some(i), missing, reply }).await??;
+            }
+        }
+        // A game typed in by hand takes what it lacks from the match.
+        if game.rawg_id.is_none() && draft.rawg_id.is_some() {
+            let patch = GamePatch {
+                rawg_id: Some(draft.rawg_id),
+                cover_url: (game.cover == CoverRef::None).then_some(draft.cover_url),
+                release_date: game.release_date.is_none().then_some(draft.release_date),
+                genres: game.genres.is_empty().then_some(draft.genres),
+                ..GamePatch::default()
+            };
+            self.update_game(game.id, patch).await?;
+        }
+        Ok(Installed { id: game.id, title: game.title, linked: true })
+    }
+
+    // The one library game with one of these titles, when it is not installed. With a RAWG match at hand, a
+    // different RAWG id is a different game (a remake, say), however alike the names are.
+    pub(crate) async fn waiting_game(&self, titles: &[&str], matched: bool) -> Result<Option<GameView>, LibraryError> {
+        let keys: Vec<String> = titles.iter().map(|t| match_key(t)).filter(|k| !k.is_empty()).collect();
+        let fits =
+            |v: &GameView| !v.installed && keys.contains(&match_key(&v.title)) && (v.rawg_id.is_none() || !matched);
+        let mut all = self.list_games(GameFilter::default(), SortOrder::Title).await?.into_iter().filter(fits);
+        Ok(all.next().filter(|_| all.next().is_none()))
+    }
+
     pub async fn update_game(&self, id: GameId, patch: GamePatch) -> Result<(), LibraryError> {
         self.call(|reply| Cmd::UpdateGame { id, patch, reply }).await?
     }
@@ -368,6 +424,14 @@ impl LibraryHandle {
     pub async fn shutdown(&self) -> Result<(), LibraryError> {
         self.call(|reply| Cmd::Shutdown { reply }).await
     }
+}
+
+// Where a program went: a new game, or one the library already had.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Installed {
+    pub id: GameId,
+    pub title: String,
+    pub linked: bool,
 }
 
 // Canonical detect path is required; a missing launch exe is allowed but flagged.

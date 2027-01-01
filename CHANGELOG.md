@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.3
+
+### Fixed
+- **Adding a PC game you already have links it.** Pick a game's program and choose a game from your library: the program goes to that game, with its playtime, rating and notes kept. Before, it stopped with "another game is already linked to that RAWG entry".
+
 ## 2.1.2
 
 ### Fixed

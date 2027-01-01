@@ -29,6 +29,8 @@ pub struct AddSheet {
 pub struct PcSheet {
     pub path: String,
     pub title: String,
+    // The title was changed by hand after the last search or choice.
+    typed: bool,
     pub look: Lookup,
     pub busy: bool,
 }
@@ -51,12 +53,17 @@ impl AddSheet {
 
 impl PcSheet {
     pub fn new(path: String) -> Self {
-        Self { path, title: String::new(), look: Lookup::default(), busy: false }
+        Self { path, title: String::new(), typed: false, look: Lookup::default(), busy: false }
     }
 
     // The file and the folder it is in.
     fn place(&self) -> (&str, &str) {
         self.path.rsplit_once(['\\', '/']).map_or((self.path.as_str(), ""), |(dir, file)| (file, dir))
+    }
+
+    // The chosen match, unless a title of the user's own asks for a separate game.
+    fn stands_for(&self, name: &str) -> bool {
+        !self.typed || self.title.trim() == name
     }
 }
 
@@ -380,8 +387,12 @@ impl App {
         let y = chip.bottom() + 14.0;
         let bar = rr(r.left(), y, r.width() - bw - 10.0, 42.0);
         let x = field_at(ui, &t, bar, "title", &mut s.title, "Title", "pencil", false);
+        s.typed |= x.changed();
         let enter = x.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         if again.at(ui, &t, pos2(r.right() - bw, y), "again").clicked() || enter {
+            // Until the results are in, nothing is chosen: the old choice is not what was asked for.
+            s.typed = false;
+            s.look.chosen = None;
             let (uid, path, q) = (me.uid, s.path.clone(), s.title.trim().to_string());
             self.later(move |a| {
                 if q.is_empty() {
@@ -391,7 +402,15 @@ impl App {
                 }
             });
         }
-        block(&p, pos2(r.left(), y + 56.0), r.width(), 2, &s.look.note, St(13.0, SEMI, t.ink2));
+        // A chosen game that is already in the library gets this program.
+        let have = s.look.chosen.and_then(|i| s.look.list.get(i)).filter(|f| s.stands_for(&f.game.name));
+        let have = have.and_then(|f| self.owned(f.game.id)).and_then(|id| self.games.get(&id).cloned());
+        let (note, ink) = match &have {
+            Some(g) if g.installed => ("Already on this PC. It will start with this program from now on.", t.accent_hi),
+            Some(_) => ("Already in your library. This program will be linked to it.", t.accent_hi),
+            None => (s.look.note.as_str(), t.ink2),
+        };
+        block(&p, pos2(r.left(), y + 56.0), r.width(), 2, note, St(13.0, SEMI, ink));
         let rows = Rect::from_min_max(pos2(r.left() - 8.0, y + 82.0), pos2(r.right() + 12.0, r.bottom() - FOOT));
         let mut own = ui.new_child(UiBuilder::new().max_rect(rows));
         own.set_clip_rect(rows.intersect(ui.clip_rect()));
@@ -406,6 +425,7 @@ impl App {
                 if x.clicked() {
                     s.look.chosen = Some(i);
                     s.title = f.game.name;
+                    s.typed = false;
                 }
             }
             ui.add_space(8.0);
@@ -416,12 +436,18 @@ impl App {
         let sub = found.as_ref().map_or_else(|| file_words(&title), crate::discover::about);
         self.add_stage(ui, left, found.as_ref().and_then(|f| f.cover.as_deref()), &title, &sub);
         let ok = !title.is_empty() && !s.busy;
-        let b = btn(if s.busy { "Adding..." } else { "Add game" }).icon("plus").kind(Bk::Primary).h(42.0).enabled(ok);
+        let (word, sign) = match (s.busy, &have) {
+            (true, _) => ("Adding...", "plus"),
+            (false, Some(_)) => ("Link game", "link"),
+            (false, None) => ("Add game", "plus"),
+        };
+        let b = btn(word).icon(sign).kind(Bk::Primary).h(42.0).enabled(ok);
         if self.add_foot(ui, r, None, b) {
             s.busy = true;
             // The typed title wins; the chosen match still brings its cover unless it is already in the library.
+            let link = have.is_some();
             let game = found.and_then(|f| {
-                if f.game.name == title {
+                if link || f.game.name == title {
                     return Some(f.game);
                 }
                 let free = self.owned(f.game.id).is_none();
@@ -429,14 +455,21 @@ impl App {
                 g.name.clone_from(&title);
                 free.then_some(g)
             });
-            let (e, path, uid, name) = (self.eng.clone(), s.path.clone(), me.uid, title.clone());
+            let (e, path, uid) = (self.eng.clone(), s.path.clone(), me.uid);
             self.eng.run(async move { e.add_pc_game(path, title, game).await }, move |a, _, r| {
                 if let Some(Kind::AddPc(p)) = a.kind_of(uid) {
                     p.busy = false;
                 }
-                if let Some(id) = a.report(r, &format!("Added {name}. Press Play to launch and track it.")) {
+                let ok = r.as_ref().map_or_else(
+                    |_| String::new(),
+                    |g| {
+                        let did = if g.linked { "Linked" } else { "Added" };
+                        format!("{did} {}. Press Play to launch and track it.", g.title)
+                    },
+                );
+                if let Some(g) = a.report(r, &ok) {
                     a.close(uid);
-                    a.open_added(id);
+                    a.open_added(g.id);
                 }
             });
         }
@@ -461,5 +494,17 @@ mod tests {
     fn a_path_splits_into_file_and_folder() {
         assert_eq!(PcSheet::new("D:\\Games\\RDR2\\rdr2.exe".into()).place(), ("rdr2.exe", "D:\\Games\\RDR2"));
         assert_eq!(PcSheet::new("rdr2.exe".into()).place(), ("rdr2.exe", ""));
+    }
+
+    #[test]
+    fn a_title_of_your_own_is_a_separate_game() {
+        let mut s = PcSheet::new("gta6.exe".into());
+        // Searched for, not typed over the choice.
+        s.title = "gta 6".into();
+        assert!(s.stands_for("Grand Theft Auto VI"));
+        s.typed = true;
+        assert!(!s.stands_for("Grand Theft Auto VI"));
+        s.title = "Grand Theft Auto VI ".into();
+        assert!(s.stands_for("Grand Theft Auto VI"));
     }
 }

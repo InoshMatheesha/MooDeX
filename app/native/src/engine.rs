@@ -13,7 +13,7 @@ use moodex_core::text::title_from_exe_path;
 use moodex_core::{GameDraft, GameId, Install, LaunchTarget, RawgGame, Status};
 use moodex_images::ImageCache;
 use moodex_library::{
-    game_folder_for, ActorCache, Deps, ExportDoc, ImportReport, LibraryHandle, PlayTracker, Player, Scanner,
+    game_folder_for, ActorCache, Deps, ExportDoc, ImportReport, Installed, LibraryHandle, PlayTracker, Player, Scanner,
     ScannerHandle, Settings, TrackerHandle,
 };
 use moodex_rawg::{Page, RawgClient, RawgConfig};
@@ -192,14 +192,14 @@ impl Engine {
         Ok(self.library.add_game(draft_from_rawg(&g, status)).await?)
     }
 
-    pub async fn add_pc_game(&self, path: String, title: String, game: Option<RawgGame>) -> ApiResult<GameId> {
+    pub async fn add_pc_game(&self, path: String, title: String, game: Option<RawgGame>) -> ApiResult<Installed> {
         let launch = LaunchTarget::Exe { path: path.into(), args: vec![], working_dir: None };
         let mut draft = match &game {
             Some(g) => draft_from_rawg(g, Status::Playing),
             None => GameDraft { title, status: Status::Playing, ..GameDraft::default() },
         };
         draft.install = Some(Install { launch, detect_exe: None });
-        Ok(self.library.add_game(draft).await?)
+        Ok(self.library.add_installed(draft).await?)
     }
 
     // ---------- library ----------

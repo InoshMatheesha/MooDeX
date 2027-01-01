@@ -154,5 +154,5 @@ pub async fn add_pc_game(
         None => GameDraft { title, status: Status::Playing, ..GameDraft::default() },
     };
     draft.install = Some(install);
-    Ok(state.library.add_game(draft).await?)
+    Ok(state.library.add_installed(draft).await?.id)
 }

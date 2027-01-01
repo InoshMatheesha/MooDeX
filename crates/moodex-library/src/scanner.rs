@@ -7,8 +7,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use moodex_core::matching::rank_matches;
 use moodex_core::paths::path_key;
 use moodex_core::scan::{folder_title, is_junk_dir, pick_main_exe, pick_replacement};
-use moodex_core::text::match_key;
-use moodex_core::{GameDraft, GameFilter, GameId, Install, LaunchTarget, RawgGame, SortOrder, Status};
+use moodex_core::{GameDraft, GameFilter, GameId, Install, LaunchTarget, SortOrder, Status};
 use moodex_rawg::RawgClient;
 use notify::{EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
@@ -475,18 +474,6 @@ impl Scanner {
         Ok(Some((game.title.clone(), true)))
     }
 
-    // The one library game this folder's title names, when it is not installed. A different RAWG id is a
-    // different game (a remake, say), however alike the names are.
-    async fn waiting_game(&self, title: &str, matched: Option<&RawgGame>) -> Option<GameView> {
-        let keys = [match_key(title), matched.map(|m| match_key(&m.name)).unwrap_or_default()];
-        let fits = |v: &GameView| {
-            let k = match_key(&v.title);
-            !v.installed && !k.is_empty() && keys.contains(&k) && (v.rawg_id.is_none() || matched.is_none())
-        };
-        let mut all = self.games().await.into_iter().filter(fits);
-        all.next().filter(|_| all.next().is_none())
-    }
-
     // Returns (title, linked_to_existing) when something was added.
     async fn scan_folder(
         &self,
@@ -529,7 +516,10 @@ impl Scanner {
                 return Ok(Some((m.name.clone(), true)));
             }
         }
-        if let Some(g) = self.waiting_game(&title, matched.as_ref()).await {
+        let mut names = vec![title.as_str()];
+        names.extend(matched.as_ref().map(|m| m.name.as_str()));
+        let waiting = self.library.waiting_game(&names, matched.is_some()).await.map_err(|e| e.to_string())?;
+        if let Some(g) = waiting {
             self.library.set_install(g.id, Some(install)).await.map_err(|e| e.to_string())?;
             tracing::info!(title = %g.title, %exe, "linked scanned install to the library game of that name");
             return Ok(Some((g.title, true)));

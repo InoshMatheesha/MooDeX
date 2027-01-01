@@ -11,7 +11,7 @@ mod settings;
 mod tracker;
 mod view;
 
-pub use actor::{Deps, LibraryEvent, LibraryHandle, PlayEvent};
+pub use actor::{Deps, Installed, LibraryEvent, LibraryHandle, PlayEvent};
 pub use cache_bridge::ActorCache;
 pub use error::LibraryError;
 pub use import::{

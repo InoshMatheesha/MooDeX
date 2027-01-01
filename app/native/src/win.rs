@@ -29,6 +29,9 @@ pub fn set_window(frame: &impl raw_window_handle::HasWindowHandle) {
     if let raw_window_handle::RawWindowHandle::Win32(h) = h.as_raw() {
         let w = WindowRef::from_raw(h.hwnd.get());
         w.round_corners();
+        if !w.follow_screens() {
+            tracing::warn!("the window cannot follow screens with another scale");
+        }
         let _ = WINDOW.set(w);
     }
 }

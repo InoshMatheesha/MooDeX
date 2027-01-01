@@ -11,6 +11,7 @@ mod icon;
 mod job;
 mod launch;
 mod scan;
+mod screens;
 mod watch;
 
 pub use canon::{canonicalize, is_process_alive, process_image_path};

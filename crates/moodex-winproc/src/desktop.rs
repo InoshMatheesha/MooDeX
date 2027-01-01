@@ -109,6 +109,11 @@ impl WindowRef {
         unsafe { IsWindowVisible(self.hwnd()).as_bool() && !IsIconic(self.hwnd()).as_bool() }
     }
 
+    // Dragged to a screen with another scale, the window stays there. Call on the window's own thread.
+    pub fn follow_screens(self) -> bool {
+        crate::screens::start(self.hwnd())
+    }
+
     // A cloaked window counts as shown but never reaches the screen.
     pub fn cloak(self, on: bool) {
         let v = BOOL::from(on);

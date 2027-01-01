@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.4
+
+### Fixed
+- **MooDeX moves between screens again.** Dragged to a second screen with a different scale, the window jumped back to the first one. Now it stays where you drop it, at the right size.
+
 ## 2.1.3
 
 ### Fixed
